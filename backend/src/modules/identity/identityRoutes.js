@@ -16,9 +16,13 @@ router.post('/login', async (req, res) => {
     .from('usuarios')
     .select('id, nome, email, perfil, crmv, senha')
     .eq('email', email)
-    .single();
+    .maybeSingle();
 
-  if (error || !usuario || !(await verifyPassword(senha, usuario.senha))) {
+  if (error) {
+    console.error('Falha ao consultar usuário durante login:', error.message);
+    return res.status(500).json({ erro: 'Não foi possível validar o login no banco de dados.' });
+  }
+  if (!usuario || !(await verifyPassword(senha, usuario.senha))) {
     return res.status(401).json({ erro: 'E-mail ou senha inválidos.' });
   }
   if (!usuario.senha.startsWith('scrypt$')) {
