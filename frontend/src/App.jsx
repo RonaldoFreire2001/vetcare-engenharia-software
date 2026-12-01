@@ -595,7 +595,7 @@ function Notifications({ onNotify }) {
   }
   return <section className="panel"><div className="panel-heading"><div><h2>Lembretes</h2><p className="muted">Organize lembretes de consultas e vacinas.</p></div></div>
     {error && <p className="error-message">{error}</p>}
-    <p className="booking-summary">Os lembretes são registrados na fila. O envio por e-mail ou SMS depende da configuração de um provedor.</p>
+    <p className="booking-summary">Os lembretes são registrados na fila. O envio é feito automaticamente por e-mail ou SMS.</p>
     <form className="entity-form" onSubmit={submit}><h3>Novo lembrete</h3><div className="form-grid">
       <label>Tutor<select value={form.tutor_id} onChange={(event) => setForm({ ...form, tutor_id: event.target.value })} required><option value="">Selecione</option>{tutors.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
       <label>Tipo<select value={form.tipo} onChange={(event) => setForm({ ...form, tipo: event.target.value })}><option value="CONSULTA">Consulta</option><option value="VACINA">Vacina</option></select></label>
