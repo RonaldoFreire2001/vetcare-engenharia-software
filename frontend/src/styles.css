@@ -298,6 +298,42 @@ td strong { color: #40566d; }
   padding: 10px 0;
 }
 .clinic-nav button.active { color: #164c53; font-weight: 700; }
+.clinic-nav button:focus-visible, .clinic-header button:focus-visible, .clinic-content button:focus-visible {
+  outline: 3px solid #6e9696;
+  outline-offset: 3px;
+}
+.clinic-nav button { white-space: nowrap; }
+.clinic-header { flex-wrap: wrap; }
+.toolbar-vet { border: 0; font-size: inherit; max-width: 180px; padding: 5px 8px; }
+.entity-form textarea {
+  background: #fffefb;
+  border: 1px solid #dfe8e4;
+  border-radius: 6px;
+  color: #20383c;
+  font: inherit;
+  padding: 10px;
+  resize: vertical;
+}
+.entity-form textarea:focus { border-color: #6e9696; outline: 2px solid #164c5317; }
+.danger-text { color: #a23d32; margin-left: 8px; }
+.report-output {
+  background: #f8f4ef;
+  border-radius: 8px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 16px;
+  white-space: pre-wrap;
+}
+.prescription-list { border-top: 1px solid #ede8e0; margin-top: 18px; padding-top: 15px; }
+.prescription-list h3 { font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 500; }
+@media (max-width: 620px) {
+  .clinic-header { gap: 10px; }
+  .clinic-nav { flex-basis: 100%; gap: 18px; order: 3; overflow-x: auto; padding: 0 0 4px; }
+  .clinic-nav button { font-size: 14px; }
+  .clinic-header .profile { margin-left: auto; }
+  .toolbar-vet { max-width: 130px; }
+  .report-filters { grid-template-columns: 1fr; }
+}
 .clinic-header .profile { align-items: center; display: flex; gap: 10px; margin-left: auto; }
 .profile-copy { align-items: flex-end; display: flex; flex-direction: column; line-height: 1.3; }
 .profile-copy strong { color: #20383c; font-size: 11px; }

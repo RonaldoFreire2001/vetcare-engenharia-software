@@ -157,6 +157,7 @@ function Dashboard({ user, section, onSectionChange, onLogout }) {
   const [toast, setToast] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedAnimal, setSelectedAnimal] = useState(null);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   function notify(message) {
     setToast(message);
@@ -167,15 +168,23 @@ function Dashboard({ user, section, onSectionChange, onLogout }) {
     'visao-geral': <Overview user={user} refreshKey={refreshKey} onNavigate={onSectionChange} />,
     tutores: <Tutors onNotify={notify} />,
     animais: <Animals onNotify={notify} />,
-    agenda: <Schedule user={user} onNotify={notify} refreshKey={refreshKey} canOpenRecord={user.perfil === 'VET'} onOpenRecord={(animal) => {
+    agenda: <Schedule user={user} onNotify={notify} refreshKey={refreshKey} canOpenRecord={user.perfil === 'VET'} onOpenRecord={(animal, appointment) => {
       if (user.perfil !== 'VET') {
         notify('Acesso ao prontuário disponível apenas para veterinários.');
         return;
       }
       setSelectedAnimal(animal);
+      setSelectedAppointment(appointment || null);
       onSectionChange('prontuario');
     }} />,
-    prontuario: <Prontuario animal={selectedAnimal} user={user} onBack={() => onSectionChange('agenda')} onNotify={notify} />,
+    prontuario: user.perfil === 'VET'
+      ? <Prontuario animal={selectedAnimal} appointment={selectedAppointment} user={user} onBack={() => onSectionChange('agenda')} onNotify={notify} />
+      : <AccessDenied />,
+    usuarios: user.perfil === 'ADMIN' ? <StaffManagement type="usuarios" onNotify={notify} /> : <AccessDenied />,
+    veterinarios: user.perfil === 'ADMIN' ? <StaffManagement type="veterinarios" onNotify={notify} /> : <AccessDenied />,
+    financeiro: ['ADMIN', 'RECEP'].includes(user.perfil) ? <Finance onNotify={notify} /> : <AccessDenied />,
+    notificacoes: <Notifications onNotify={notify} />,
+    relatorios: user.perfil === 'ADMIN' ? <Reports /> : <AccessDenied />,
   }[section];
 
   return (
@@ -187,6 +196,11 @@ function Dashboard({ user, section, onSectionChange, onLogout }) {
           <button className={section === 'tutores' ? 'active' : ''} onClick={() => onSectionChange('tutores')}>Tutores</button>
           <button className={section === 'animais' ? 'active' : ''} onClick={() => onSectionChange('animais')}>Animais</button>
           {user.perfil === 'VET' && <button className={section === 'prontuario' ? 'active' : ''} onClick={() => onSectionChange('prontuario')}>Prontuário</button>}
+          {user.perfil === 'ADMIN' && <button className={section === 'usuarios' ? 'active' : ''} onClick={() => onSectionChange('usuarios')}>Usuários</button>}
+          {user.perfil === 'ADMIN' && <button className={section === 'veterinarios' ? 'active' : ''} onClick={() => onSectionChange('veterinarios')}>Veterinários</button>}
+          {['ADMIN', 'RECEP'].includes(user.perfil) && <button className={section === 'financeiro' ? 'active' : ''} onClick={() => onSectionChange('financeiro')}>Financeiro</button>}
+          <button className={section === 'notificacoes' ? 'active' : ''} onClick={() => onSectionChange('notificacoes')}>Lembretes</button>
+          {user.perfil === 'ADMIN' && <button className={section === 'relatorios' ? 'active' : ''} onClick={() => onSectionChange('relatorios')}>Relatórios</button>}
         </nav>
         <div className="profile">
           <span className="profile-copy"><strong>{user.nome}</strong><small>{roleLabel(user.perfil)} · CRMV-SP 42.816</small></span>
@@ -243,6 +257,7 @@ function Tutors({ onNotify }) {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({ nome: '', telefone: '', email: '', cpf: '' });
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
 
   function load() { request('/api/tutores').then(setItems).catch((error) => setError(error.message)); }
@@ -251,20 +266,21 @@ function Tutors({ onNotify }) {
   async function submit(event) {
     event.preventDefault();
     try {
-      await request('/api/tutores', { method: 'POST', body: JSON.stringify(form) });
+      await request(editingId ? `/api/tutores/${editingId}` : '/api/tutores', { method: editingId ? 'PATCH' : 'POST', body: JSON.stringify(form) });
       setForm({ nome: '', telefone: '', email: '', cpf: '' });
       setShowForm(false);
-      onNotify('Tutor cadastrado com sucesso.');
+      setEditingId(null);
+      onNotify(editingId ? 'Tutor atualizado com sucesso.' : 'Tutor cadastrado com sucesso.');
       load();
     } catch (submitError) { setError(submitError.message); }
   }
 
   return <section className="panel">
-    <div className="panel-heading"><div><h2>Tutores</h2><p className="muted">Gerencie os responsáveis pelos animais.</p></div><button className="button primary" onClick={() => setShowForm(!showForm)}>+ Novo tutor</button></div>
-    {showForm && <EntityForm title="Cadastrar tutor" fields={['nome', 'telefone', 'email', 'cpf']} values={form} onChange={setForm} onSubmit={submit} onCancel={() => setShowForm(false)} />}
+    <div className="panel-heading"><div><h2>Tutores</h2><p className="muted">Gerencie os responsáveis pelos animais.</p></div><button className="button primary" onClick={() => { setEditingId(null); setForm({ nome: '', telefone: '', email: '', cpf: '' }); setShowForm(!showForm); }}>+ Novo tutor</button></div>
+    {showForm && <EntityForm title={editingId ? 'Editar tutor' : 'Cadastrar tutor'} fields={['nome', 'telefone', 'email', 'cpf']} values={form} onChange={setForm} onSubmit={submit} onCancel={() => { setShowForm(false); setEditingId(null); }} />}
     {error && <p className="error-message">{error}</p>}
-    <div className="table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>CPF</th></tr></thead><tbody>
-      {items.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong></td><td>{item.telefone || '—'}</td><td>{item.email || '—'}</td><td>{item.cpf || '—'}</td></tr>)}
+    <div className="table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>CPF</th><th>Ações</th></tr></thead><tbody>
+      {items.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong></td><td>{item.telefone || '—'}</td><td>{item.email || '—'}</td><td>{item.cpf || '—'}</td><td><button className="text-button" onClick={() => { setForm({ nome: item.nome || '', telefone: item.telefone || '', email: item.email || '', cpf: item.cpf || '' }); setEditingId(item.id); setShowForm(true); }}>Editar</button><button className="text-button danger-text" onClick={async () => { if (!window.confirm(`Excluir o tutor ${item.nome}?`)) return; try { await request(`/api/tutores/${item.id}`, { method: 'DELETE' }); load(); onNotify('Tutor excluído.'); } catch (deleteError) { setError(deleteError.message); } }}>Excluir</button></td></tr>)}
     </tbody></table>{items.length === 0 && <EmptyState text="Nenhum tutor cadastrado." />}</div>
   </section>;
 }
@@ -274,6 +290,7 @@ function Animals({ onNotify }) {
   const [tutors, setTutors] = useState([]);
   const [form, setForm] = useState({ nome: '', especie: '', raca: '', idade: '', peso: '', tutor_id: '' });
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
 
   function load() { request('/api/animais').then(setItems).catch((error) => setError(error.message)); }
@@ -282,47 +299,61 @@ function Animals({ onNotify }) {
   async function submit(event) {
     event.preventDefault();
     try {
-      await request('/api/animais', { method: 'POST', body: JSON.stringify({ ...form, idade: Number(form.idade), peso: Number(form.peso), tutor_id: form.tutor_id }) });
+      await request(editingId ? `/api/animais/${editingId}` : '/api/animais', { method: editingId ? 'PATCH' : 'POST', body: JSON.stringify({ ...form, idade: Number(form.idade), peso: Number(form.peso), tutor_id: form.tutor_id }) });
       setForm({ nome: '', especie: '', raca: '', idade: '', peso: '', tutor_id: '' });
       setShowForm(false);
-      onNotify('Animal cadastrado com sucesso.');
+      setEditingId(null);
+      onNotify(editingId ? 'Animal atualizado com sucesso.' : 'Animal cadastrado com sucesso.');
       load();
     } catch (submitError) { setError(submitError.message); }
   }
 
   return <section className="panel">
-    <div className="panel-heading"><div><h2>Animais</h2><p className="muted">Acompanhe os pacientes cadastrados.</p></div><button className="button primary" onClick={() => setShowForm(!showForm)}>+ Novo animal</button></div>
-    {showForm && <form className="entity-form" onSubmit={submit}><h3>Cadastrar animal</h3><div className="form-grid">
+    <div className="panel-heading"><div><h2>Animais</h2><p className="muted">Acompanhe os pacientes cadastrados.</p></div><button className="button primary" onClick={() => { setEditingId(null); setForm({ nome: '', especie: '', raca: '', idade: '', peso: '', tutor_id: '' }); setShowForm(!showForm); }}>+ Novo animal</button></div>
+    {showForm && <form className="entity-form" onSubmit={submit}><h3>{editingId ? 'Editar animal' : 'Cadastrar animal'}</h3><div className="form-grid">
       {['nome', 'especie', 'raca', 'idade', 'peso'].map((field) => <label key={field}>{fieldLabel(field)}<input type={['idade', 'peso'].includes(field) ? 'number' : 'text'} min="0" step={field === 'peso' ? '0.1' : '1'} value={form[field]} onChange={(event) => setForm({ ...form, [field]: event.target.value })} required={['nome', 'especie'].includes(field)} /></label>)}
       <label>Tutor<select value={form.tutor_id} onChange={(event) => setForm({ ...form, tutor_id: event.target.value })} required><option value="">Selecione</option>{tutors.map((tutor) => <option key={tutor.id} value={tutor.id}>{tutor.nome}</option>)}</select></label>
-    </div><FormActions onCancel={() => setShowForm(false)} /></form>}
+    </div><FormActions onCancel={() => { setShowForm(false); setEditingId(null); }} /></form>}
     {error && <p className="error-message">{error}</p>}
-    <div className="table-wrap"><table><thead><tr><th>Animal</th><th>Espécie</th><th>Raça</th><th>Tutor</th><th>Peso</th></tr></thead><tbody>
-      {items.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong></td><td>{item.especie || '—'}</td><td>{item.raca || '—'}</td><td>{item.tutores?.nome || '—'}</td><td>{item.peso ? `${item.peso} kg` : '—'}</td></tr>)}
+    <div className="table-wrap"><table><thead><tr><th>Animal</th><th>Espécie</th><th>Raça</th><th>Tutor</th><th>Peso</th><th>Ações</th></tr></thead><tbody>
+      {items.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong></td><td>{item.especie || '—'}</td><td>{item.raca || '—'}</td><td>{item.tutores?.nome || '—'}</td><td>{item.peso ? `${item.peso} kg` : '—'}</td><td><button className="text-button" onClick={() => { setForm({ nome: item.nome || '', especie: item.especie || '', raca: item.raca || '', idade: item.idade || '', peso: item.peso || '', tutor_id: item.tutor_id || '' }); setEditingId(item.id); setShowForm(true); }}>Editar</button><button className="text-button danger-text" onClick={async () => { if (!window.confirm(`Excluir o animal ${item.nome}?`)) return; try { await request(`/api/animais/${item.id}`, { method: 'DELETE' }); load(); onNotify('Animal excluído.'); } catch (deleteError) { setError(deleteError.message); } }}>Excluir</button></td></tr>)}
     </tbody></table>{items.length === 0 && <EmptyState text="Nenhum animal cadastrado." />}</div>
   </section>;
 }
 
 function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [view, setView] = useState('day');
+  const [veterinarianId, setVeterinarianId] = useState('');
   const [appointments, setAppointments] = useState([]);
   const [animals, setAnimals] = useState([]);
   const [vets, setVets] = useState([]);
+  const [editingAppointmentId, setEditingAppointmentId] = useState(null);
   const [form, setForm] = useState({ animal_id: '', veterinario_id: '', data_hora: '', tipo: 'Consulta' });
   const [error, setError] = useState('');
-  const availableSlot = findAvailableSlot(appointments);
-  const scheduleRows = getScheduleRows(appointments);
+  const availableSlot = view === 'day' ? findAvailableSlot(appointments) : '';
+  const scheduleRows = getScheduleRows(appointments, availableSlot);
 
-  function load() { request(`/api/agenda?data=${date}`).then(setAppointments).catch((error) => setError(error.message)); }
-  useEffect(() => { load(); }, [date, refreshKey]);
+  function load() {
+    const params = new URLSearchParams({ [view === 'day' ? 'dia' : 'semana']: date });
+    if (veterinarianId) params.set('veterinario', veterinarianId);
+    request(`/api/agenda?${params}`).then(setAppointments).catch((error) => setError(error.message));
+  }
+  useEffect(() => { load(); }, [date, view, veterinarianId, refreshKey]);
   useEffect(() => { Promise.all([request('/api/animais'), request('/auth/veterinarios')]).then(([animalsData, vetsData]) => { setAnimals(animalsData); setVets(vetsData); }).catch((error) => setError(error.message)); }, []);
 
   async function submit(event) {
     event.preventDefault();
     try {
-      await request('/api/consultas', { method: 'POST', body: JSON.stringify(form) });
+      const appointmentDate = form.data_hora.split('T')[0];
+      await request(editingAppointmentId ? `/api/consultas/${editingAppointmentId}` : '/api/consultas', {
+        method: editingAppointmentId ? 'PATCH' : 'POST',
+        body: JSON.stringify(form),
+      });
+      if (appointmentDate) setDate(appointmentDate);
+      setEditingAppointmentId(null);
       setForm({ animal_id: '', veterinario_id: '', data_hora: '', tipo: 'Consulta' });
-      onNotify('Consulta agendada com sucesso.');
+      onNotify(editingAppointmentId ? 'Consulta reagendada com sucesso.' : 'Consulta agendada com sucesso.');
       load();
     } catch (submitError) { setError(submitError.message); }
   }
@@ -332,9 +363,19 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
     try { await request(`/api/consultas/${id}/cancelar`, { method: 'PATCH' }); onNotify('Consulta cancelada.'); load(); } catch (cancelError) { setError(cancelError.message); }
   }
 
+  function reschedule(item) {
+    setEditingAppointmentId(item.id);
+    setForm({
+      animal_id: item.animal_id,
+      veterinario_id: item.veterinario_id,
+      data_hora: item.data_hora.slice(0, 16),
+      tipo: item.tipo || 'Consulta',
+    });
+  }
+
   return <section className="schedule-page">
     <div className="schedule-heading">
-      <div><p className="eyebrow">AGENDA DA CLÍNICA</p><h1>Agenda de consultas</h1><p>Organize o dia e acompanhe cada atendimento.</p></div>
+      <div><p className="eyebrow">AGENDA DA CLÍNICA</p><h1>Agenda {view === 'day' ? 'de consultas' : 'semanal'}</h1><p>Organize os atendimentos por data e profissional.</p></div>
       <span className="role-pill">◉ Perfil: {roleLabel(user?.perfil)}</span>
     </div>
     <div className="agenda-toolbar">
@@ -342,25 +383,25 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
       <button className="date-arrow" onClick={() => shiftDate(date, -1, setDate)}>‹</button>
       <strong>{formatLongDate(date)}</strong>
       <button className="date-arrow" onClick={() => shiftDate(date, 1, setDate)}>›</button>
-      <div className="view-toggle"><button className="selected">Dia</button><button>Semana</button></div>
+      <div className="view-toggle"><button className={view === 'day' ? 'selected' : ''} onClick={() => setView('day')}>Dia</button><button className={view === 'week' ? 'selected' : ''} onClick={() => setView('week')}>Semana</button></div>
       <span className="toolbar-spacer" />
       <span className="professional-label">Profissional</span>
-      <strong>{user?.nome || 'Veterinário'}⌄</strong>
+      <select className="toolbar-vet" value={veterinarianId} onChange={(event) => setVeterinarianId(event.target.value)}><option value="">Todos</option>{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.nome}</option>)}</select>
     </div>
     {error && <p className="error-message">{error}</p>}
     <div className="schedule-grid">
       <section className="day-card">
-        <div className="day-card-heading"><div><h2>Manhã · 08:00 às 12:00</h2><p>{user?.nome || 'Equipe VetCare'} · sala 02</p></div><span>{appointments.length} consultas · {availableSlot ? '1 horário livre' : 'sem horários livres'}</span></div>
+        <div className="day-card-heading"><div><h2>{view === 'day' ? 'Atendimentos do dia' : 'Atendimentos da semana'}</h2><p>{user?.nome || 'Equipe VetCare'}</p></div><span>{appointments.length} consultas · {view === 'day' ? (availableSlot ? 'há horário livre' : 'sem horários livres') : 'visão semanal'}</span></div>
         <div className="day-appointments">
           {appointments.length === 0 && <EmptyState text="Nenhuma consulta para esta data." />}
           {scheduleRows.map((row) => row.type === 'free'
             ? <div className="free-slot" key={`free-${row.time}`}><time>{row.time}</time><div><strong>Horário disponível</strong><small>{user?.nome || 'Dra. Helena Martins'} · 30 min livres para agendamento</small></div><span>＋ Livre</span></div>
-            : <ScheduleRow key={row.item.id} item={row.item} canOpenRecord={canOpenRecord} onOpenRecord={onOpenRecord} onCancel={cancel} />)}
+            : <ScheduleRow key={row.item.id} item={row.item} showDate={view === 'week'} canOpenRecord={canOpenRecord} onOpenRecord={onOpenRecord} onCancel={cancel} onReschedule={reschedule} />)}
         </div>
         <div className="afternoon-note">◷ &nbsp; Tarde · 14:00 às 18:00 · sem consultas agendadas</div>
       </section>
       <aside className="booking-card">
-        <div className="booking-heading"><h2>Novo agendamento</h2><p>Agende ou retorne de um paciente.</p></div>
+        <div className="booking-heading"><h2>{editingAppointmentId ? 'Reagendar consulta' : 'Novo agendamento'}</h2><p>Agende ou retorne de um paciente.</p></div>
         <form onSubmit={submit} className="booking-form">
           <label>Animal *<select value={form.animal_id} onChange={(event) => setForm({ ...form, animal_id: event.target.value })} required><option value="">Selecione um animal</option>{animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome} · {animal.especie}</option>)}</select></label>
           <label>Tutor vinculado *<input value={animals.find((animal) => String(animal.id) === String(form.animal_id))?.tutores?.nome || ''} placeholder="Selecione o animal" readOnly /></label>
@@ -378,12 +419,12 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
   </section>;
 }
 
-function ScheduleRow({ item, canOpenRecord, onOpenRecord, onCancel }) {
+function ScheduleRow({ item, showDate, canOpenRecord, onOpenRecord, onCancel, onReschedule }) {
   const status = item.status === 'CANCELADA' ? 'Cancelada' : item.status === 'CONFIRMADA' ? 'Confirmada' : 'Em atendimento';
   return <article className={`schedule-row ${item.status === 'CANCELADA' ? 'row-cancelled' : ''}`}>
     <time>{formatTime(item.data_hora)}</time>
-    <div className="schedule-row-main"><strong>{item.animais?.nome || 'Animal não informado'} · {item.animais?.especie || 'Paciente'}</strong><small>{item.animais?.tutores?.nome || 'Tutor não informado'} · {item.tipo || 'Consulta'} · 30 min</small>
-      {item.status !== 'CANCELADA' && <div className="row-actions">{canOpenRecord && <button onClick={() => onOpenRecord(item.animais)}>Abrir prontuário →</button>}<button onClick={() => onCancel(item.id)}>Cancelar consulta</button><small>Consulta #{String(item.id).slice(0, 8)}</small></div>}
+    <div className="schedule-row-main"><strong>{item.animais?.nome || 'Animal não informado'} · {item.animais?.especie || 'Paciente'}</strong><small>{showDate && `${formatShortDate(item.data_hora)} · `}{item.animais?.tutores?.nome || 'Tutor não informado'} · {item.tipo || 'Consulta'} · 30 min</small>
+      {item.status !== 'CANCELADA' && <div className="row-actions">{canOpenRecord && <button onClick={() => onOpenRecord(item.animais, item)}>Abrir prontuário →</button>}<button onClick={() => onReschedule(item)}>Reagendar</button><button onClick={() => onCancel(item.id)}>Cancelar consulta</button><small>Consulta #{String(item.id).slice(0, 8)}</small></div>}
     </div>
     <span className={`schedule-status ${item.status === 'CANCELADA' ? 'status-cancelled' : ''}`}>✓ &nbsp;{status}</span>
   </article>;
@@ -398,41 +439,326 @@ function AppointmentList({ items, onCancel }) {
   </article>)}</div>;
 }
 
-function Prontuario({ animal, user, onBack, onNotify }) {
-  const patient = animal || { nome: 'Luna', especie: 'Canina', raca: 'Golden retriever', idade: 4, peso: 28.4, tutores: { nome: 'Marina Oliveira', telefone: '(11) 99842-7310' } };
-  const recordId = animal?.id ? String(animal.id).slice(0, 8) : '0284';
+function AccessDenied() {
+  return <section className="panel"><h2>Acesso não autorizado</h2><p>Seu perfil não tem permissão para acessar esta área.</p></section>;
+}
+
+function StaffManagement({ type, onNotify }) {
+  const isUser = type === 'usuarios';
+  const endpoint = isUser ? '/auth/usuarios' : '/auth/veterinarios';
+  const [items, setItems] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ nome: '', email: '', senha: '', perfil: 'RECEP', crmv: '', especialidade: '' });
+  const [availabilityVet, setAvailabilityVet] = useState(null);
+  const [availability, setAvailability] = useState([]);
+  const [availabilityForm, setAvailabilityForm] = useState({ dia_semana: '1', inicio: '09:00', fim: '17:00' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  async function load() {
+    setLoading(true);
+    try { setItems(await request(endpoint)); setError(''); }
+    catch (loadError) { setError(loadError.message); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { load(); }, [endpoint]);
+
+  function startEdit(item) {
+    setEditing(item.id);
+    setForm({ nome: item.nome || '', email: item.email || '', senha: '', perfil: item.perfil || 'VET', crmv: item.crmv || '', especialidade: item.especialidade || '' });
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const body = { ...form };
+    if (editing && !body.senha) delete body.senha;
+    if (!isUser) delete body.perfil;
+    try {
+      await request(editing ? `${endpoint}/${editing}` : endpoint, { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(body) });
+      setEditing(null);
+      setForm({ nome: '', email: '', senha: '', perfil: 'RECEP', crmv: '', especialidade: '' });
+      await load();
+      onNotify(editing ? 'Cadastro atualizado.' : 'Cadastro criado.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  async function remove(item) {
+    if (!window.confirm(`Excluir o cadastro de ${item.nome}?`)) return;
+    try { await request(`${endpoint}/${item.id}`, { method: 'DELETE' }); await load(); onNotify('Cadastro excluído.'); }
+    catch (removeError) { setError(removeError.message); }
+  }
+
+  async function loadAvailability(vet) {
+    setAvailabilityVet(vet);
+    try { setAvailability(await request(`${endpoint}/${vet.id}/disponibilidades`)); setError(''); }
+    catch (loadError) { setError(loadError.message); }
+  }
+
+  async function addAvailability(event) {
+    event.preventDefault();
+    try {
+      await request(`${endpoint}/${availabilityVet.id}/disponibilidades`, { method: 'POST', body: JSON.stringify(availabilityForm) });
+      await loadAvailability(availabilityVet);
+      onNotify('Disponibilidade adicionada.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  return <section className="panel">
+    <div className="panel-heading"><div><h2>{isUser ? 'Usuários e perfis' : 'Veterinários'}</h2><p className="muted">{isUser ? 'Gerencie o acesso da equipe.' : 'Gerencie os profissionais da clínica.'}</p></div></div>
+    <form className="entity-form" onSubmit={submit}><h3>{editing ? 'Editar cadastro' : 'Novo cadastro'}</h3>
+      <div className="form-grid">
+        <label>Nome<input value={form.nome} onChange={(event) => setForm({ ...form, nome: event.target.value })} required /></label>
+        <label>E-mail<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
+        <label>{editing ? 'Nova senha (opcional)' : 'Senha (mínimo 8 caracteres)'}<input type="password" value={form.senha} onChange={(event) => setForm({ ...form, senha: event.target.value })} minLength="8" required={!editing} /></label>
+        {isUser && <label>Perfil<select value={form.perfil} onChange={(event) => setForm({ ...form, perfil: event.target.value })}><option value="ADMIN">Administrador</option><option value="RECEP">Recepcionista</option><option value="VET">Veterinário</option></select></label>}
+        {(!isUser || form.perfil === 'VET') && <><label>CRMV<input value={form.crmv} onChange={(event) => setForm({ ...form, crmv: event.target.value })} required={!isUser || form.perfil === 'VET'} /></label><label>Especialidade<input value={form.especialidade} onChange={(event) => setForm({ ...form, especialidade: event.target.value })} required={!isUser} /></label></>}
+      </div>
+      {error && <p className="error-message">{error}</p>}
+      <div className="form-actions"><button type="button" className="button secondary" onClick={() => { setEditing(null); setForm({ nome: '', email: '', senha: '', perfil: 'RECEP', crmv: '', especialidade: '' }); }}>Limpar</button><button className="button primary">{editing ? 'Salvar alterações' : 'Cadastrar'}</button></div>
+    </form>
+    {loading ? <p>Carregando…</p> : <div className="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>CRMV</th>{!isUser && <th>Especialidade</th>}<th>Ações</th></tr></thead><tbody>
+      {items.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong></td><td>{item.email}</td><td>{roleLabel(item.perfil)}</td><td>{item.crmv || '—'}</td>{!isUser && <td>{item.especialidade || '—'}</td>}<td>{!isUser && <button className="text-button" onClick={() => loadAvailability(item)}>Horários</button>}<button className="text-button" onClick={() => startEdit(item)}>Editar</button><button className="text-button danger-text" onClick={() => remove(item)}>Excluir</button></td></tr>)}
+    </tbody></table>{!items.length && <EmptyState text="Nenhum cadastro encontrado." />}</div>}
+    {availabilityVet && <section className="entity-form"><div className="panel-heading"><h3>Disponibilidade · {availabilityVet.nome}</h3><button className="text-button" onClick={() => setAvailabilityVet(null)}>Fechar</button></div>
+      <form className="form-grid" onSubmit={addAvailability}><label>Dia da semana<select value={availabilityForm.dia_semana} onChange={(event) => setAvailabilityForm({ ...availabilityForm, dia_semana: event.target.value })}>{['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'].map((day, index) => <option value={index} key={day}>{day}</option>)}</select></label><label>Início<input type="time" value={availabilityForm.inicio} onChange={(event) => setAvailabilityForm({ ...availabilityForm, inicio: event.target.value })} required /></label><label>Fim<input type="time" value={availabilityForm.fim} onChange={(event) => setAvailabilityForm({ ...availabilityForm, fim: event.target.value })} required /></label><button className="button primary">Adicionar horário</button></form>
+      {!availability.length ? <EmptyState text="Nenhum horário cadastrado." /> : <div className="appointment-list">{availability.map((item) => <article className="appointment" key={item.id}><div className="appointment-main"><strong>{['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][item.dia_semana]}</strong><span>{item.inicio} às {item.fim}</span></div><button className="text-button danger-text" onClick={async () => { try { await request(`${endpoint}/${availabilityVet.id}/disponibilidades/${item.id}`, { method: 'DELETE' }); await loadAvailability(availabilityVet); } catch (removeError) { setError(removeError.message); } }}>Remover</button></article>)}</div>}
+    </section>}
+  </section>;
+}
+
+function Finance({ onNotify }) {
+  const [summary, setSummary] = useState(null);
+  const [payments, setPayments] = useState([]);
+  const [tutors, setTutors] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ tutor_id: '', consulta_id: '', valor: '', metodo: 'PIX', descricao: '' });
+
+  async function load() {
+    try {
+      const [dashboard, paymentData] = await Promise.all([request('/api/financeiro/dashboard'), request('/api/pagamentos')]);
+      setSummary(dashboard);
+      setPayments(paymentData);
+      setError('');
+    } catch (loadError) { setError(loadError.message); }
+  }
+  useEffect(() => {
+    load();
+    Promise.all([request('/api/tutores'), request('/api/agenda')])
+      .then(([tutorData, appointmentData]) => { setTutors(tutorData); setAppointments(appointmentData); })
+      .catch((loadError) => setError(loadError.message));
+  }, []);
+
+  async function submit(event) {
+    event.preventDefault();
+    try {
+      await request('/api/pagamentos', { method: 'POST', body: JSON.stringify({ ...form, valor: Number(form.valor), tutor_id: form.tutor_id || null, consulta_id: form.consulta_id || null }) });
+      setForm({ tutor_id: '', consulta_id: '', valor: '', metodo: 'PIX', descricao: '' });
+      await load();
+      onNotify('Pagamento registrado.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  return <section className="panel"><div className="panel-heading"><div><h2>Financeiro</h2><p className="muted">Pagamentos e resumo do período.</p></div></div>
+    {error && <p className="error-message">{error}</p>}
+    <div className="stats-grid"><StatCard label="Total recebido" value={currency(summary?.total_recebido)} icon="$" /><StatCard label="Total pendente" value={currency(summary?.total_pendente)} icon="◷" /><StatCard label="Pagamentos" value={summary?.quantidade_pagamentos || 0} icon="▤" /></div>
+    <form className="entity-form" onSubmit={submit}><h3>Registrar pagamento</h3><div className="form-grid">
+      <label>Tutor<select value={form.tutor_id} onChange={(event) => setForm({ ...form, tutor_id: event.target.value })}><option value="">Selecione</option>{tutors.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
+      <label>Consulta (opcional)<select value={form.consulta_id} onChange={(event) => setForm({ ...form, consulta_id: event.target.value })}><option value="">Sem vínculo</option>{appointments.map((item) => <option key={item.id} value={item.id}>#{item.id} · {formatDate(item.data_hora.slice(0, 10))} · {item.animais?.nome}</option>)}</select></label>
+      <label>Valor<input type="number" min="0.01" step="0.01" value={form.valor} onChange={(event) => setForm({ ...form, valor: event.target.value })} required /></label>
+      <label>Forma de pagamento<select value={form.metodo} onChange={(event) => setForm({ ...form, metodo: event.target.value })}>{['PIX', 'DINHEIRO', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'TRANSFERENCIA'].map((method) => <option key={method} value={method}>{method.replaceAll('_', ' ')}</option>)}</select></label>
+      <label>Descrição<input value={form.descricao} onChange={(event) => setForm({ ...form, descricao: event.target.value })} /></label>
+    </div><button className="button primary">Salvar pagamento</button></form>
+    <div className="table-wrap"><table><thead><tr><th>Data</th><th>Tutor</th><th>Descrição</th><th>Forma</th><th>Status</th><th>Valor</th></tr></thead><tbody>{payments.map((item) => <tr key={item.id}><td>{formatShortDate(item.created_at)}</td><td>{item.tutores?.nome || '—'}</td><td>{item.descricao || `Consulta ${item.consulta_id || ''}`}</td><td>{item.metodo}</td><td>{item.status}</td><td>{currency(item.valor)}</td></tr>)}</tbody></table>{!payments.length && <EmptyState text="Nenhum pagamento registrado neste período." />}</div>
+  </section>;
+}
+
+function Notifications({ onNotify }) {
+  const [items, setItems] = useState([]);
+  const [tutors, setTutors] = useState([]);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ tutor_id: '', tipo: 'CONSULTA', mensagem: '', agendada_para: '' });
+  async function load() {
+    try { setItems(await request('/api/notificacoes')); setError(''); }
+    catch (loadError) { setError(loadError.message); }
+  }
+  useEffect(() => { load(); request('/api/tutores').then(setTutors).catch((loadError) => setError(loadError.message)); }, []);
+  async function submit(event) {
+    event.preventDefault();
+    try {
+      await request('/api/notificacoes', { method: 'POST', body: JSON.stringify({ ...form, agendada_para: new Date(form.agendada_para).toISOString() }) });
+      setForm({ tutor_id: '', tipo: 'CONSULTA', mensagem: '', agendada_para: '' });
+      await load();
+      onNotify('Lembrete adicionado à fila de envio.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+  return <section className="panel"><div className="panel-heading"><div><h2>Lembretes</h2><p className="muted">Organize lembretes de consultas e vacinas.</p></div></div>
+    {error && <p className="error-message">{error}</p>}
+    <p className="booking-summary">Os lembretes são registrados na fila. O envio por e-mail ou SMS depende da configuração de um provedor.</p>
+    <form className="entity-form" onSubmit={submit}><h3>Novo lembrete</h3><div className="form-grid">
+      <label>Tutor<select value={form.tutor_id} onChange={(event) => setForm({ ...form, tutor_id: event.target.value })} required><option value="">Selecione</option>{tutors.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
+      <label>Tipo<select value={form.tipo} onChange={(event) => setForm({ ...form, tipo: event.target.value })}><option value="CONSULTA">Consulta</option><option value="VACINA">Vacina</option></select></label>
+      <label>Data e hora<input type="datetime-local" value={form.agendada_para} onChange={(event) => setForm({ ...form, agendada_para: event.target.value })} required /></label>
+      <label>Mensagem<textarea value={form.mensagem} onChange={(event) => setForm({ ...form, mensagem: event.target.value })} rows="3" required /></label>
+    </div><button className="button primary">Adicionar à fila</button></form>
+    <div className="appointment-list">{items.map((item) => <article className="appointment" key={item.id}><div className="appointment-time"><strong>{formatShortDate(item.agendada_para)}</strong><span>{formatTime(item.agendada_para)}</span></div><div className="appointment-main"><strong>{item.tipo} · {item.tutores?.nome}</strong><span>{item.mensagem}</span></div><span className="badge badge-green">{item.status}</span></article>)}</div>
+    {!items.length && <EmptyState text="Nenhum lembrete na fila." />}
+  </section>;
+}
+
+function Reports() {
+  const [type, setType] = useState('consultas');
+  const [start, setStart] = useState(new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10));
+  const [end, setEnd] = useState(new Date().toISOString().slice(0, 10));
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  async function load(event) {
+    if (event) event.preventDefault();
+    try { setReport(await request(`/api/relatorios/${type}?inicio=${start}&fim=${end}`)); setError(''); }
+    catch (loadError) { setError(loadError.message); }
+  }
+  useEffect(() => { load(); }, [type]);
+  return <section className="panel"><div className="panel-heading"><div><h2>Relatórios gerenciais</h2><p className="muted">Consulte indicadores por período.</p></div></div>
+    <form className="form-grid report-filters" onSubmit={load}><label>Relatório<select value={type} onChange={(event) => setType(event.target.value)}><option value="consultas">Consultas</option><option value="atendimentos">Atendimentos</option><option value="animais">Animais</option><option value="financeiro">Financeiro</option></select></label><label>Início<input type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label><label>Fim<input type="date" value={end} onChange={(event) => setEnd(event.target.value)} /></label><button className="button primary">Gerar relatório</button></form>
+    {error && <p className="error-message">{error}</p>}
+    {report && <pre className="report-output">{JSON.stringify(report, null, 2)}</pre>}
+  </section>;
+}
+
+function Prontuario({ animal, appointment, user, onBack, onNotify }) {
+  const [record, setRecord] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [showVaccineForm, setShowVaccineForm] = useState(false);
+  const [showPrescriptionForm, setShowPrescriptionForm] = useState(false);
+  const [attendanceForm, setAttendanceForm] = useState({ queixa: '', anamnese: '', exame_fisico: '', diagnostico: '', conduta: '', peso: animal?.peso || '', temperatura: '', frequencia_cardiaca: '' });
+  const [vaccineForm, setVaccineForm] = useState({ nome: '', lote: '', data_aplicacao: new Date().toISOString().slice(0, 10), proxima_dose: '', observacoes: '' });
+  const [prescriptionForm, setPrescriptionForm] = useState({ medicamento: '', instrucoes: '', observacoes: '' });
+
+  async function loadRecord() {
+    if (!animal?.id) {
+      setLoading(false);
+      setError('Abra o prontuário a partir de uma consulta da agenda.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await request(`/api/animais/${animal.id}/prontuario`);
+      setRecord(data);
+      setError('');
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { loadRecord(); }, [animal?.id]);
+
+  const patient = record?.animal || animal;
+  const currentAttendance = record?.atendimentos?.find((item) => String(item.consulta_id) === String(appointment?.id)) || null;
+
+  async function saveAttendance(event) {
+    event.preventDefault();
+    if (!appointment?.id) {
+      setError('Selecione uma consulta na agenda antes de registrar o atendimento.');
+      return;
+    }
+    try {
+      await request('/api/atendimentos', {
+        method: 'POST',
+        body: JSON.stringify({ ...attendanceForm, consulta_id: appointment.id }),
+      });
+      await loadRecord();
+      onNotify('Atendimento registrado.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  async function saveVaccination(event) {
+    event.preventDefault();
+    try {
+      await request('/api/vacinacoes', {
+        method: 'POST',
+        body: JSON.stringify({ ...vaccineForm, animal_id: patient.id, atendimento_id: currentAttendance?.id }),
+      });
+      setShowVaccineForm(false);
+      setVaccineForm({ nome: '', lote: '', data_aplicacao: new Date().toISOString().slice(0, 10), proxima_dose: '', observacoes: '' });
+      await loadRecord();
+      onNotify('Vacinação registrada.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  async function savePrescription(event) {
+    event.preventDefault();
+    try {
+      await request('/api/prescricoes', {
+        method: 'POST',
+        body: JSON.stringify({ ...prescriptionForm, atendimento_id: currentAttendance.id }),
+      });
+      setShowPrescriptionForm(false);
+      setPrescriptionForm({ medicamento: '', instrucoes: '', observacoes: '' });
+      await loadRecord();
+      onNotify('Prescrição emitida.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  async function concludeAttendance() {
+    try {
+      await request(`/api/atendimentos/${currentAttendance.id}/concluir`, { method: 'PATCH' });
+      await loadRecord();
+      onNotify('Atendimento concluído.');
+    } catch (saveError) { setError(saveError.message); }
+  }
+
+  if (loading) return <div className="panel"><p>Carregando prontuário…</p></div>;
+  if (!patient) return <div className="panel"><p className="error-message">{error || 'Animal não selecionado.'}</p><button className="outline-button" onClick={onBack}>Voltar à agenda</button></div>;
 
   return <section className="record-page">
-    <button className="back-link" onClick={onBack}>‹ Voltar à agenda · {formatShortDate(new Date())}</button>
-    <div className="record-title-row"><div><h1>Prontuário de {patient.nome}</h1></div><span className="role-pill">♙ Acesso clínico restrito</span></div>
+    <button className="back-link" onClick={onBack}>‹ Voltar à agenda · {appointment ? formatShortDate(appointment.data_hora) : ''}</button>
+    <div className="record-title-row"><div><h1>Prontuário de {patient.nome}</h1></div><span className="role-pill">Acesso clínico restrito</span></div>
+    {error && <p className="error-message" role="alert">{error}</p>}
     <section className="patient-card">
       <div className="patient-avatar">♧</div>
-      <div className="patient-name"><h2>{patient.nome}</h2><p>{patient.especie || 'Canina'} · {patient.raca || 'Sem raça'} · fêmea · {patient.idade || 4} anos</p><small>Cadastro #{recordId} · {patient.peso || '28,4'} kg · cadastrada</small></div>
+      <div className="patient-name"><h2>{patient.nome}</h2><p>{patient.especie || 'Espécie não informada'} · {patient.raca || 'Raça não informada'} · {patient.idade ? `${patient.idade} anos` : 'idade não informada'}</p><small>Cadastro #{patient.id} · {patient.peso ? `${patient.peso} kg` : 'peso não informado'}</small></div>
       <div className="patient-divider" />
-      <div className="patient-meta"><small>TUTORA VINCULADA</small><strong>{patient.tutores?.nome || 'Marina Oliveira'}</strong><span>{patient.tutores?.telefone || '(11) 99842-7310'}</span></div>
-      <div className="patient-meta"><small>CONSULTA #1048 · SALA 02</small><strong>{formatShortDate(new Date())} · 09:00–09:30</strong><span>{user?.nome || 'Dra. Helena Martins'} · Dermatologia</span></div>
+      <div className="patient-meta"><small>TUTOR VINCULADO</small><strong>{patient.tutores?.nome || 'Tutor não informado'}</strong><span>{patient.tutores?.telefone || ''}</span></div>
+      <div className="patient-meta"><small>CONSULTA SELECIONADA</small><strong>{appointment ? `${formatShortDate(appointment.data_hora)} · ${formatTime(appointment.data_hora)}` : 'Nenhuma consulta selecionada'}</strong><span>{user?.nome}</span></div>
     </section>
-    <div className="record-notice">♧ &nbsp; Política de acesso: somente profissionais autorizados. A abertura do prontuário deve registrar usuário, data e hora para auditoria.</div>
+    <div className="record-notice">Política de acesso: acesso veterinário auditado. O histórico é carregado do banco de dados.</div>
     <div className="record-grid">
-      <aside className="care-line-card"><h2>Linha do cuidado</h2><p>Consultas e registros conectados.</p><div className="timeline">
-        <div className="timeline-item current"><small>08 OUT 2026 · 09:00</small><strong>Consulta dermatológica</strong><span>{user?.nome || 'Helena Martins'} · consulta atual</span><b>Atendimento atual →</b></div>
-        <div className="timeline-item"><small>12 SET 2026</small><strong>Retorno de rotina</strong><span>Sem alterações clínicas. Peso: 28,1 kg.</span></div>
-        <div className="timeline-item"><small>10 ABR 2026</small><strong>Vacinação anual</strong><span>V10 e antirrábica registradas.</span></div>
-        <div className="timeline-item"><small>15 JAN 2026</small><strong>Avaliação geral</strong><span>Exame físico sem alterações.</span></div>
-      </div><small className="timeline-foot">Registros anteriores preservados no histórico do animal.</small></aside>
+      <aside className="care-line-card"><h2>Linha do cuidado</h2><p>Histórico clínico registrado.</p><div className="timeline">
+        {(record?.atendimentos || []).map((item) => <div className={`timeline-item ${String(item.id) === String(currentAttendance?.id) ? 'current' : ''}`} key={`attendance-${item.id}`}><small>{formatShortDate(item.created_at)}</small><strong>{item.queixa}</strong><span>{item.diagnostico || `Consulta ${item.status === 'CONCLUIDO' ? 'concluída' : 'em andamento'}`}</span></div>)}
+        {(record?.vacinacoes || []).map((item) => <div className="timeline-item" key={`vaccine-${item.id}`}><small>{formatShortDate(item.data_aplicacao)}</small><strong>Vacinação · {item.nome}</strong><span>{item.proxima_dose ? `Próxima dose: ${formatShortDate(item.proxima_dose)}` : item.lote || ''}</span></div>)}
+        {!record?.atendimentos?.length && !record?.vacinacoes?.length && <EmptyState text="Ainda não há registros clínicos." />}
+      </div></aside>
       <section className="current-visit">
-        <div className="visit-heading"><div><h2>Atendimento atual</h2><p>{formatShortDate(new Date())} · 09:00 · {user?.nome || 'Dra. Helena Martins'}</p></div><span className="schedule-status">◉ Em atendimento</span></div>
-        <div className="visit-field"><strong>Queixa e anamnese</strong><p>Tutora relata coceira nas patas e abdômen há 5 dias. Apetite e ingestão de água preservados. Sem mudança recente na alimentação.</p></div>
-        <div className="vitals"><div><small>Peso</small><strong>{patient.peso || '28,4'} kg</strong></div><div><small>Temperatura</small><strong>38,5 °C</strong></div><div><small>Freq. cardíaca</small><strong>92 bpm</strong></div></div>
-        <div className="visit-field"><strong>Exame físico</strong><p>Paciente alerta. Eritema leve em região interdigital e abdominal; sem secreção ou lesões ulceradas. Demais parâmetros sem alterações.</p></div>
-        <div className="visit-field"><strong>Diagnóstico / hipótese clínica</strong><p>Suspeita de dermatite alérgica. Investigar fatores ambientais e resposta ao tratamento tópico.</p></div>
-        <div className="visit-field"><strong>Conduta e acompanhamento</strong><p>Higiene tópica conforme prescrição. Observar evolução do prurido e retornar em 7 dias; antecipar se houver piora ou novas lesões.</p></div>
-        <div className="visit-actions"><button className="orange-button" onClick={() => onNotify('Registro salvo em edição.')}>▣ &nbsp; Salvar registro</button><button className="outline-button" onClick={() => onNotify('Atendimento concluído.')}>Concluir atendimento</button></div>
-        <small className="save-note">Registro em edição · salve antes de concluir o atendimento.</small>
+        <div className="visit-heading"><div><h2>Atendimento atual</h2><p>{appointment ? `${formatShortDate(appointment.data_hora)} · ${formatTime(appointment.data_hora)} · ${user?.nome}` : 'Selecione uma consulta na agenda'}</p></div><span className="schedule-status">{currentAttendance?.status === 'CONCLUIDO' ? 'Concluído' : currentAttendance ? 'Em atendimento' : 'Novo'}</span></div>
+        {currentAttendance ? <>
+          <div className="visit-field"><strong>Queixa e anamnese</strong><p>{currentAttendance.queixa}{currentAttendance.anamnese ? ` — ${currentAttendance.anamnese}` : ''}</p></div>
+          <div className="vitals"><div><small>Peso</small><strong>{currentAttendance.peso ? `${currentAttendance.peso} kg` : '—'}</strong></div><div><small>Temperatura</small><strong>{currentAttendance.temperatura ? `${currentAttendance.temperatura} °C` : '—'}</strong></div><div><small>Frequência cardíaca</small><strong>{currentAttendance.frequencia_cardiaca ? `${currentAttendance.frequencia_cardiaca} bpm` : '—'}</strong></div></div>
+          {['exame_fisico', 'diagnostico', 'conduta'].map((field) => <div className="visit-field" key={field}><strong>{fieldLabel(field)}</strong><p>{currentAttendance[field] || 'Não registrado.'}</p></div>)}
+          {currentAttendance.status !== 'CONCLUIDO' && <button className="outline-button" onClick={concludeAttendance}>Concluir atendimento</button>}
+        </> : <form className="entity-form" onSubmit={saveAttendance}>
+          <h3>Registrar consulta clínica</h3>
+          {[
+            ['queixa', 'Queixa principal', true], ['anamnese', 'Anamnese', false],
+            ['exame_fisico', 'Exame físico', false], ['diagnostico', 'Diagnóstico', false], ['conduta', 'Conduta e acompanhamento', false],
+          ].map(([field, label, required]) => <label key={field}>{label}<textarea value={attendanceForm[field]} onChange={(event) => setAttendanceForm({ ...attendanceForm, [field]: event.target.value })} required={required} rows="2" /></label>)}
+          <div className="form-grid">{[['peso', 'Peso (kg)'], ['temperatura', 'Temperatura °C'], ['frequencia_cardiaca', 'Frequência cardíaca']].map(([field, label]) => <label key={field}>{label}<input type="number" step="0.1" min="0" value={attendanceForm[field]} onChange={(event) => setAttendanceForm({ ...attendanceForm, [field]: event.target.value })} /></label>)}</div>
+          <button className="orange-button" disabled={!appointment?.id}>Salvar atendimento</button>
+        </form>}
+        {currentAttendance && <section className="prescription-list"><h3>Prescrições deste atendimento</h3>{(currentAttendance.prescricoes || []).map((item) => <div className="side-item" key={item.id}><strong>{item.medicamento}</strong><span>{item.instrucoes}</span></div>)}
+          {currentAttendance.status !== 'CONCLUIDO' && <button className="outline-button" onClick={() => setShowPrescriptionForm(!showPrescriptionForm)}>Emitir prescrição</button>}
+          {showPrescriptionForm && <form className="entity-form" onSubmit={savePrescription}><label>Medicamento<input value={prescriptionForm.medicamento} onChange={(event) => setPrescriptionForm({ ...prescriptionForm, medicamento: event.target.value })} required /></label><label>Instruções<textarea value={prescriptionForm.instrucoes} onChange={(event) => setPrescriptionForm({ ...prescriptionForm, instrucoes: event.target.value })} required rows="3" /></label><label>Observações<textarea value={prescriptionForm.observacoes} onChange={(event) => setPrescriptionForm({ ...prescriptionForm, observacoes: event.target.value })} rows="2" /></label><button className="orange-button">Salvar prescrição</button></form>}
+        </section>}
       </section>
       <aside className="record-aside">
-        <section className="record-side-card"><h2>♧ &nbsp; Vacinação</h2><small>ÚLTIMAS DOSES · 10/04/2026</small><div className="side-item"><strong>V10 · reforço anual</strong><span>Lote V10-28041 · {user?.nome || 'Helena Martins'}</span></div><div className="side-item"><strong>Antirrábica · reforço anual</strong><span>Lote AR-26018 · {user?.nome || 'Helena Martins'}</span></div><div className="next-dose"><strong>Próximo reforço: 10/04/2027</strong><span>Lembrete de vacina previsto para a tutora.</span></div><button className="outline-button full">＋ &nbsp; Registrar vacina</button></section>
-        <section className="record-side-card prescription"><h2>▧ &nbsp; Prescrição</h2><span className="draft-badge">✎ Rascunho · consulta #1048</span><strong>Shampoo veterinário com clorexidina 2%</strong><p>Uso externo. Aplicar nas áreas afetadas 2 vezes por semana, por 14 dias. Enxaguar após 10 minutos.</p><small>Evitar contato com olhos e mucosas. Reavaliar em 7 dias.</small><hr /><span>Responsável: {user?.nome || 'Dra. Helena Martins'} · CRMV-SP 42.816</span><button className="orange-button full">♧ &nbsp; Emitir prescrição</button></section>
+        <section className="record-side-card"><h2>Vacinação</h2><small>REGISTROS DO ANIMAL</small>
+          {(record?.vacinacoes || []).map((item) => <div className="side-item" key={item.id}><strong>{item.nome}</strong><span>Aplicada em {formatShortDate(item.data_aplicacao)} · Lote {item.lote || 'não informado'}</span>{item.proxima_dose && <span>Próxima dose: {formatShortDate(item.proxima_dose)}</span>}</div>)}
+          {!record?.vacinacoes?.length && <EmptyState text="Nenhuma vacina registrada." />}
+          <button className="outline-button full" onClick={() => setShowVaccineForm(!showVaccineForm)}>Registrar vacina</button>
+          {showVaccineForm && <form className="entity-form" onSubmit={saveVaccination}><label>Vacina<input value={vaccineForm.nome} onChange={(event) => setVaccineForm({ ...vaccineForm, nome: event.target.value })} required /></label><label>Lote<input value={vaccineForm.lote} onChange={(event) => setVaccineForm({ ...vaccineForm, lote: event.target.value })} /></label><label>Data de aplicação<input type="date" value={vaccineForm.data_aplicacao} onChange={(event) => setVaccineForm({ ...vaccineForm, data_aplicacao: event.target.value })} required /></label><label>Próxima dose<input type="date" value={vaccineForm.proxima_dose} onChange={(event) => setVaccineForm({ ...vaccineForm, proxima_dose: event.target.value })} /></label><button className="outline-button full">Salvar vacinação</button></form>}
+        </section>
       </aside>
     </div>
   </section>;
@@ -446,21 +772,21 @@ function FormActions({ onCancel }) { return <div className="form-actions"><butto
 function EmptyState({ text }) { return <div className="empty-state">{text}</div>; }
 function roleLabel(role) { return ({ ADMIN: 'Administrador', RECEP: 'Recepcionista', VET: 'Veterinário' })[role] || role; }
 function pageTitle(section) { return ({ 'visao-geral': 'Visão geral', tutores: 'Tutores', animais: 'Animais', agenda: 'Agenda' })[section]; }
-function fieldLabel(field) { return ({ nome: 'Nome', telefone: 'Telefone', email: 'E-mail', cpf: 'CPF', especie: 'Espécie', raca: 'Raça', idade: 'Idade', peso: 'Peso (kg)' })[field] || field; }
+function fieldLabel(field) { return ({ nome: 'Nome', telefone: 'Telefone', email: 'E-mail', cpf: 'CPF', especie: 'Espécie', raca: 'Raça', idade: 'Idade', peso: 'Peso (kg)', exame_fisico: 'Exame físico', diagnostico: 'Diagnóstico', conduta: 'Conduta e acompanhamento' })[field] || field; }
 function formatTime(value) { return value ? new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''; }
 function formatDate(value) { return new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); }
 function formatLongDate(value) { return new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }); }
 function formatShortDate(value) { return new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+function currency(value) { return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
 function findAvailableSlot(appointments) {
   const slots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'];
-  const occupied = new Set(appointments.map((appointment) => formatTime(appointment.data_hora)));
+  const occupied = new Set(appointments.filter((appointment) => appointment.status !== 'CANCELADA').map((appointment) => formatTime(appointment.data_hora)));
   return slots.find((slot) => !occupied.has(slot)) || '';
 }
-function getScheduleRows(appointments) {
-  const rows = appointments.map((item) => ({ type: 'appointment', time: formatTime(item.data_hora), item }));
-  const availableSlot = findAvailableSlot(appointments);
-  if (availableSlot) rows.push({ type: 'free', time: availableSlot });
-  return rows.sort((left, right) => left.time.localeCompare(right.time));
+function getScheduleRows(appointments, availableSlot = '') {
+  const rows = appointments.map((item) => ({ type: 'appointment', time: formatTime(item.data_hora), sortValue: item.data_hora, item }));
+  if (availableSlot) rows.push({ type: 'free', time: availableSlot, sortValue: availableSlot });
+  return rows.sort((left, right) => left.sortValue.localeCompare(right.sortValue));
 }
 function shiftDate(value, amount, setDate) {
   const next = new Date(`${value}T12:00:00`);
