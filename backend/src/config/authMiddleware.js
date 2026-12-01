@@ -3,9 +3,12 @@ const jwt = require('jsonwebtoken');
 function verificarToken(perfisPermitidos = []) {
   return (req, res, next) => {
     const authHeader = req.headers.authorization;
-    if (!authHeader) return res.status(401).json({ erro: 'Token não fornecido.' });
+    const bearerMatch = authHeader?.match(/^Bearer\s+(\S+)$/i);
+    if (!bearerMatch) {
+      return res.status(401).json({ erro: 'Token Bearer não fornecido.' });
+    }
 
-    const token = authHeader.split(' ')[1];
+    const token = bearerMatch[1];
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       req.usuario = decoded;
