@@ -192,15 +192,15 @@ function Dashboard({ user, section, onSectionChange, onLogout }) {
       <header className="clinic-header">
         <Brand />
         <nav className="clinic-nav" aria-label="Navegação principal">
-          <button className={section === 'agenda' ? 'active' : ''} onClick={() => onSectionChange('agenda')}>Agenda</button>
-          <button className={section === 'tutores' ? 'active' : ''} onClick={() => onSectionChange('tutores')}>Tutores</button>
-          <button className={section === 'animais' ? 'active' : ''} onClick={() => onSectionChange('animais')}>Animais</button>
-          {user.perfil === 'VET' && <button className={section === 'prontuario' ? 'active' : ''} onClick={() => onSectionChange('prontuario')}>Prontuário</button>}
-          {user.perfil === 'ADMIN' && <button className={section === 'usuarios' ? 'active' : ''} onClick={() => onSectionChange('usuarios')}>Usuários</button>}
-          {user.perfil === 'ADMIN' && <button className={section === 'veterinarios' ? 'active' : ''} onClick={() => onSectionChange('veterinarios')}>Veterinários</button>}
-          {['ADMIN', 'RECEP'].includes(user.perfil) && <button className={section === 'financeiro' ? 'active' : ''} onClick={() => onSectionChange('financeiro')}>Financeiro</button>}
-          <button className={section === 'notificacoes' ? 'active' : ''} onClick={() => onSectionChange('notificacoes')}>Lembretes</button>
-          {user.perfil === 'ADMIN' && <button className={section === 'relatorios' ? 'active' : ''} onClick={() => onSectionChange('relatorios')}>Relatórios</button>}
+          <button className={section === 'agenda' ? 'active' : ''} aria-current={section === 'agenda' ? 'page' : undefined} onClick={() => onSectionChange('agenda')}>Agenda</button>
+          <button className={section === 'tutores' ? 'active' : ''} aria-current={section === 'tutores' ? 'page' : undefined} onClick={() => onSectionChange('tutores')}>Tutores</button>
+          <button className={section === 'animais' ? 'active' : ''} aria-current={section === 'animais' ? 'page' : undefined} onClick={() => onSectionChange('animais')}>Animais</button>
+          {user.perfil === 'VET' && <button className={section === 'prontuario' ? 'active' : ''} aria-current={section === 'prontuario' ? 'page' : undefined} onClick={() => onSectionChange('prontuario')}>Prontuário</button>}
+          {user.perfil === 'ADMIN' && <button className={section === 'usuarios' ? 'active' : ''} aria-current={section === 'usuarios' ? 'page' : undefined} onClick={() => onSectionChange('usuarios')}>Usuários</button>}
+          {user.perfil === 'ADMIN' && <button className={section === 'veterinarios' ? 'active' : ''} aria-current={section === 'veterinarios' ? 'page' : undefined} onClick={() => onSectionChange('veterinarios')}>Veterinários</button>}
+          {['ADMIN', 'RECEP'].includes(user.perfil) && <button className={section === 'financeiro' ? 'active' : ''} aria-current={section === 'financeiro' ? 'page' : undefined} onClick={() => onSectionChange('financeiro')}>Financeiro</button>}
+          <button className={section === 'notificacoes' ? 'active' : ''} aria-current={section === 'notificacoes' ? 'page' : undefined} onClick={() => onSectionChange('notificacoes')}>Lembretes</button>
+          {user.perfil === 'ADMIN' && <button className={section === 'relatorios' ? 'active' : ''} aria-current={section === 'relatorios' ? 'page' : undefined} onClick={() => onSectionChange('relatorios')}>Relatórios</button>}
         </nav>
         <div className="profile">
           <span className="profile-copy"><strong>{user.nome}</strong><small>{roleLabel(user.perfil)} · CRMV-SP 42.816</small></span>
@@ -209,7 +209,7 @@ function Dashboard({ user, section, onSectionChange, onLogout }) {
         </div>
       </header>
       {toast && <div className="toast" role="status">{toast}</div>}
-      <main className="clinic-content">{content}</main>
+      <main className="clinic-content"><div className="clinic-view" key={section}>{content}</div></main>
       <footer className="clinic-footer"><span>VetCare · Clínica veterinária</span><span>Demonstração · dados fictícios</span></footer>
     </div>
   );
@@ -376,7 +376,7 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
   return <section className="schedule-page">
     <div className="schedule-heading">
       <div><p className="eyebrow">AGENDA DA CLÍNICA</p><h1>Agenda {view === 'day' ? 'de consultas' : 'semanal'}</h1><p>Organize os atendimentos por data e profissional.</p></div>
-      <span className="role-pill">◉ Perfil: {roleLabel(user?.perfil)}</span>
+      <span className="role-pill"><span className="role-node" aria-hidden="true" />Perfil da equipe · {roleLabel(user?.perfil)}</span>
     </div>
     <div className="agenda-toolbar">
       <button className="today-button" onClick={() => setDate(new Date().toISOString().slice(0, 10))}>Hoje</button>
@@ -392,8 +392,8 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
     <div className="schedule-grid">
       <section className="day-card">
         <div className="day-card-heading"><div><h2>{view === 'day' ? 'Atendimentos do dia' : 'Atendimentos da semana'}</h2><p>{user?.nome || 'Equipe VetCare'}</p></div><span>{appointments.length} consultas · {view === 'day' ? (availableSlot ? 'há horário livre' : 'sem horários livres') : 'visão semanal'}</span></div>
-        <div className="day-appointments">
-          {appointments.length === 0 && <EmptyState text="Nenhuma consulta para esta data." />}
+        <div className={`day-appointments ${scheduleRows.length ? 'has-schedule' : ''}`}>
+          {appointments.length === 0 && !availableSlot && <EmptyState text="Nenhuma consulta para esta data." />}
           {scheduleRows.map((row) => row.type === 'free'
             ? <div className="free-slot" key={`free-${row.time}`}><time>{row.time}</time><div><strong>Horário disponível</strong><small>{user?.nome || 'Dra. Helena Martins'} · 30 min livres para agendamento</small></div><span>＋ Livre</span></div>
             : <ScheduleRow key={row.item.id} item={row.item} showDate={view === 'week'} canOpenRecord={canOpenRecord} onOpenRecord={onOpenRecord} onCancel={cancel} onReschedule={reschedule} />)}
