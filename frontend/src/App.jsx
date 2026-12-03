@@ -190,24 +190,24 @@ function Dashboard({ user, section, onSectionChange, onLogout }) {
       <header className="clinic-header">
         <Brand />
         <nav className="clinic-nav" aria-label="Navegação principal">
-          <button className={section === 'agenda' ? 'active' : ''} onClick={() => onSectionChange('agenda')}>Agenda</button>
-          <button className={section === 'tutores' ? 'active' : ''} onClick={() => onSectionChange('tutores')}>Tutores</button>
-          <button className={section === 'animais' ? 'active' : ''} onClick={() => onSectionChange('animais')}>Animais</button>
-          {user.perfil === 'VET' && <button className={section === 'prontuario' ? 'active' : ''} onClick={() => onSectionChange('prontuario')}>Prontuário</button>}
-          {user.perfil === 'ADMIN' && <button className={section === 'usuarios' ? 'active' : ''} onClick={() => onSectionChange('usuarios')}>Usuários</button>}
-          {user.perfil === 'ADMIN' && <button className={section === 'veterinarios' ? 'active' : ''} onClick={() => onSectionChange('veterinarios')}>Veterinários</button>}
-          {['ADMIN', 'RECEP'].includes(user.perfil) && <button className={section === 'financeiro' ? 'active' : ''} onClick={() => onSectionChange('financeiro')}>Financeiro</button>}
-          <button className={section === 'notificacoes' ? 'active' : ''} onClick={() => onSectionChange('notificacoes')}>Lembretes</button>
-          {user.perfil === 'ADMIN' && <button className={section === 'relatorios' ? 'active' : ''} onClick={() => onSectionChange('relatorios')}>Relatórios</button>}
+          <button className={section === 'agenda' ? 'active' : ''} aria-current={section === 'agenda' ? 'page' : undefined} onClick={() => onSectionChange('agenda')}>Agenda</button>
+          <button className={section === 'tutores' ? 'active' : ''} aria-current={section === 'tutores' ? 'page' : undefined} onClick={() => onSectionChange('tutores')}>Tutores</button>
+          <button className={section === 'animais' ? 'active' : ''} aria-current={section === 'animais' ? 'page' : undefined} onClick={() => onSectionChange('animais')}>Animais</button>
+          {user.perfil === 'VET' && <button className={section === 'prontuario' ? 'active' : ''} aria-current={section === 'prontuario' ? 'page' : undefined} onClick={() => onSectionChange('prontuario')}>Prontuário</button>}
+          {user.perfil === 'ADMIN' && <button className={section === 'usuarios' ? 'active' : ''} aria-current={section === 'usuarios' ? 'page' : undefined} onClick={() => onSectionChange('usuarios')}>Usuários</button>}
+          {user.perfil === 'ADMIN' && <button className={section === 'veterinarios' ? 'active' : ''} aria-current={section === 'veterinarios' ? 'page' : undefined} onClick={() => onSectionChange('veterinarios')}>Veterinários</button>}
+          {['ADMIN', 'RECEP'].includes(user.perfil) && <button className={section === 'financeiro' ? 'active' : ''} aria-current={section === 'financeiro' ? 'page' : undefined} onClick={() => onSectionChange('financeiro')}>Financeiro</button>}
+          <button className={section === 'notificacoes' ? 'active' : ''} aria-current={section === 'notificacoes' ? 'page' : undefined} onClick={() => onSectionChange('notificacoes')}>Lembretes</button>
+          {user.perfil === 'ADMIN' && <button className={section === 'relatorios' ? 'active' : ''} aria-current={section === 'relatorios' ? 'page' : undefined} onClick={() => onSectionChange('relatorios')}>Relatórios</button>}
         </nav>
         <div className="profile">
-          <span className="profile-copy"><strong>{user.nome}</strong><small>{roleLabel(user.perfil)} · CRMV-SP 42.816</small></span>
+          <span className="profile-copy"><strong>{user.nome}</strong><small>{roleLabel(user.perfil)} · Equipe VetCare</small></span>
           <span className="profile-avatar">{user.nome?.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span>
           <button className="header-logout" onClick={onLogout}>Sair</button>
         </div>
       </header>
       {toast && <div className="toast" role="status">{toast}</div>}
-      <main className="clinic-content">{content}</main>
+      <main className="clinic-content"><div className="clinic-view" key={section}>{content}</div></main>
       <footer className="clinic-footer"><span>VetCare · Clínica veterinária</span><span>Demonstração · dados fictícios</span></footer>
     </div>
   );
@@ -235,9 +235,9 @@ function Overview({ user, onNavigate, refreshKey }) {
       </div>
       {data.error && <p className="error-message">{data.error}</p>}
       <div className="stats-grid">
-        <StatCard label="Consultas hoje" value={data.agenda.length} icon="□" />
-        <StatCard label="Animais cadastrados" value={data.animais.length} icon="♡" />
-        <StatCard label="Próximo atendimento" value={formatTime(data.agenda[0]?.data_hora) || '--:--'} icon="◷" />
+        <StatCard label="Consultas hoje" value={data.agenda.length} />
+        <StatCard label="Animais cadastrados" value={data.animais.length} />
+        <StatCard label="Próximo atendimento" value={formatTime(data.agenda[0]?.data_hora) || '--:--'} />
       </div>
       <section className="panel">
         <div className="panel-heading"><div><h2>Agenda de hoje</h2><p className="muted">{formatDate(today)}</p></div><button className="text-button" onClick={() => onNavigate('agenda')}>Ver agenda completa →</button></div>
@@ -247,8 +247,8 @@ function Overview({ user, onNavigate, refreshKey }) {
   );
 }
 
-function StatCard({ label, value, icon }) {
-  return <div className="stat-card"><span className="stat-icon">{icon}</span><div><span className="muted">{label}</span><strong>{value}</strong></div></div>;
+function StatCard({ label, value }) {
+  return <div className="stat-card"><span className="muted">{label}</span><strong>{value}</strong></div>;
 }
 
 function Tutors({ onNotify }) {
@@ -339,6 +339,8 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
   const [error, setError] = useState('');
   const availableSlot = view === 'day' ? findAvailableSlot(appointments) : '';
   const scheduleRows = getScheduleRows(appointments, availableSlot);
+  const activeAppointments = appointments.filter((appointment) => appointment.status !== 'CANCELADA');
+  const selectedVeterinarian = vets.find((vet) => String(vet.id) === String(veterinarianId));
 
   function load() {
     const params = new URLSearchParams({ [view === 'day' ? 'dia' : 'semana']: date });
@@ -387,7 +389,7 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
   return <section className="schedule-page">
     <div className="schedule-heading">
       <div><p className="eyebrow">AGENDA DA CLÍNICA</p><h1>Agenda {view === 'day' ? 'de consultas' : 'semanal'}</h1><p>Organize os atendimentos por data e profissional.</p></div>
-      <span className="role-pill">◉ Perfil: {roleLabel(user?.perfil)}</span>
+      <span className="role-pill">Perfil da equipe · {roleLabel(user?.perfil)}</span>
     </div>
     <div className="agenda-toolbar">
       <button className="today-button" onClick={() => setDate(new Date().toISOString().slice(0, 10))}>Hoje</button>
@@ -397,37 +399,36 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
       <div className="view-toggle"><button className={view === 'day' ? 'selected' : ''} onClick={() => setView('day')}>Dia</button><button className={view === 'week' ? 'selected' : ''} onClick={() => setView('week')}>Semana</button></div>
       <span className="toolbar-spacer" />
       <span className="professional-label">Profissional</span>
-      <select className="toolbar-vet" value={veterinarianId} onChange={(event) => setVeterinarianId(event.target.value)}><option value="">Todos</option>{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.nome}</option>)}</select>
+      <select className="toolbar-vet" aria-label="Filtrar por profissional" value={veterinarianId} onChange={(event) => setVeterinarianId(event.target.value)}><option value="">Todos</option>{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.nome}</option>)}</select>
     </div>
     {error && <p className="error-message">{error}</p>}
     <div className="schedule-grid">
       <section className="day-card">
-        <div className="day-card-heading"><div><h2>{view === 'day' ? 'Atendimentos do dia' : 'Atendimentos da semana'}</h2><p>{user?.nome || 'Equipe VetCare'}</p></div><span>{appointments.length} consultas · {view === 'day' ? (availableSlot ? 'há horário livre' : 'sem horários livres') : 'visão semanal'}</span></div>
+        <div className="day-card-heading"><div><h2>{view === 'day' ? 'Atendimentos do dia' : 'Atendimentos da semana'}</h2><p>{selectedVeterinarian?.nome || 'Todos os profissionais'}</p></div><span>{activeAppointments.length} {activeAppointments.length === 1 ? 'consulta' : 'consultas'} {view === 'day' ? (availableSlot ? `· próximo horário livre às ${availableSlot}` : '· sem horários livres') : 'nesta semana'}</span></div>
         <div className="day-appointments">
-          {appointments.length === 0 && <EmptyState text="Nenhuma consulta para esta data." />}
+          {appointments.length === 0 && !availableSlot && <EmptyState text="Nenhuma consulta para esta data." />}
           {scheduleRows.map((row) => row.type === 'free'
-            ? <div className="free-slot" key={`free-${row.time}`}><time>{row.time}</time><div><strong>Horário disponível</strong><small>{user?.nome || 'Dra. Helena Martins'} · 30 min livres para agendamento</small></div><span>＋ Livre</span></div>
+            ? <div className="free-slot" key={`free-${row.time}`}><time>{row.time}</time><div><strong>Horário disponível</strong><small>{selectedVeterinarian?.nome || 'Sem consultas registradas nesse horário'} · duração de 30 minutos</small></div><span>Disponível</span></div>
             : <ScheduleRow key={row.item.id} item={row.item} showDate={view === 'week'} canOpenRecord={canOpenRecord} onOpenRecord={onOpenRecord} onCancel={cancel} onReschedule={reschedule} />)}
         </div>
-        <div className="afternoon-note">◷ &nbsp; Tarde · 14:00 às 18:00 · sem consultas agendadas</div>
       </section>
       <aside className="booking-card">
         <div className="booking-heading"><h2>{editingAppointmentId ? 'Reagendar consulta' : 'Novo agendamento'}</h2><p>Agende ou retorne de um paciente.</p></div>
         <form onSubmit={submit} className="booking-form">
           <label>Animal *<select value={form.animal_id} onChange={(event) => setForm({ ...form, animal_id: event.target.value })} required><option value="">Selecione um animal</option>{animals.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome} · {animal.especie}</option>)}</select></label>
           <label>Tutor vinculado *<input value={animals.find((animal) => String(animal.id) === String(form.animal_id))?.tutores?.nome || ''} placeholder="Selecione o animal" readOnly /></label>
-          <small className="form-hint">◉ Animal e tutor conferidos no cadastro</small>
+          <small className="form-hint">O tutor é carregado do cadastro do animal.</small>
           <label>Veterinário *<select value={form.veterinario_id} onChange={(event) => setForm({ ...form, veterinario_id: event.target.value })} required><option value="">Selecione</option>{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.nome}</option>)}</select></label>
           <div className="booking-two-columns"><label>Data *<input type="date" value={form.data_hora.split('T')[0] || date} onChange={(event) => setForm({ ...form, data_hora: `${event.target.value}T${form.data_hora.split('T')[1]?.slice(0, 5) || ''}` })} required /></label><label>Hora *<select value={form.data_hora.split('T')[1]?.slice(0, 5) || ''} onChange={(event) => setForm({ ...form, data_hora: `${form.data_hora.split('T')[0] || date}T${event.target.value}` })} required><option value="">Selecione</option>{form.data_hora.split('T')[1] && !appointmentTimeSlots.includes(form.data_hora.split('T')[1].slice(0, 5)) && <option value={form.data_hora.split('T')[1].slice(0, 5)} disabled>{form.data_hora.split('T')[1].slice(0, 5)} · horário não permitido</option>}{appointmentTimeSlots.map((time) => <option value={time} key={time}>{time}</option>)}</select></label></div>
           <small className="form-hint">Atendimentos de 30 min: 08:00–12:00 e 14:00–18:00.</small>
-          <label>Tipo e duração<select value={form.tipo} onChange={(event) => setForm({ ...form, tipo: event.target.value })}><option>Retorno · 30 minutos</option><option>Consulta · 30 minutos</option><option>Vacinação · 30 minutos</option></select></label>
+          <label>Tipo e duração<select value={form.tipo} onChange={(event) => setForm({ ...form, tipo: event.target.value })}><option value="Retorno">Retorno · 30 minutos</option><option value="Consulta">Consulta · 30 minutos</option><option value="Vacinação">Vacinação · 30 minutos</option></select></label>
           <div className="booking-summary">◷ &nbsp; {form.data_hora ? `${formatShortDate(form.data_hora)} · horário selecionado` : 'Selecione data e horário'}<small>O conflito de horário será verificado ao confirmar.</small></div>
           <label className="check-label"><input type="checkbox" defaultChecked /> Enviar lembrete de consulta ao tutor</label>
-          <button className="primary-button compact-button">▣ &nbsp; Confirmar agendamento</button>
+          <button className="primary-button compact-button">Confirmar agendamento</button>
         </form>
       </aside>
     </div>
-    <p className="privacy-note">♙ &nbsp; Abrir prontuário está disponível apenas para o perfil Veterinário autorizado. A recepção não acessa dados clínicos.</p>
+    <p className="privacy-note">O prontuário clínico é restrito a veterinários. A recepção não acessa dados clínicos.</p>
   </section>;
 }
 
@@ -438,7 +439,7 @@ function ScheduleRow({ item, showDate, canOpenRecord, onOpenRecord, onCancel, on
     <div className="schedule-row-main"><strong>{item.animais?.nome || 'Animal não informado'} · {item.animais?.especie || 'Paciente'}</strong><small>{showDate && `${formatShortDate(item.data_hora)} · `}{item.animais?.tutores?.nome || 'Tutor não informado'} · {item.tipo || 'Consulta'} · 30 min</small>
       {item.status !== 'CANCELADA' && <div className="row-actions">{canOpenRecord && <button onClick={() => onOpenRecord(item.animais, item)}>Abrir prontuário →</button>}<button onClick={() => onReschedule(item)}>Reagendar</button><button onClick={() => onCancel(item.id)}>Cancelar consulta</button><small>Consulta #{String(item.id).slice(0, 8)}</small></div>}
     </div>
-    <span className={`schedule-status ${item.status === 'CANCELADA' ? 'status-cancelled' : ''}`}>✓ &nbsp;{status}</span>
+    <span className={`schedule-status ${item.status === 'CANCELADA' ? 'status-cancelled' : ''}`}>{status}</span>
   </article>;
 }
 
@@ -624,17 +625,244 @@ function Reports() {
   const [end, setEnd] = useState(new Date().toISOString().slice(0, 10));
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
   async function load(event) {
     if (event) event.preventDefault();
-    try { setReport(await request(`/api/relatorios/${type}?inicio=${start}&fim=${end}`)); setError(''); }
-    catch (loadError) { setError(loadError.message); }
+    if (start > end) {
+      setReport(null);
+      setError('A data inicial deve ser anterior ou igual à data final.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setReport(null);
+    try {
+      const params = new URLSearchParams({ inicio: start, fim: end });
+      setReport(await request(`/api/relatorios/${type}?${params}`));
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
   }
+
   useEffect(() => { load(); }, [type]);
-  return <section className="panel"><div className="panel-heading"><div><h2>Relatórios gerenciais</h2><p className="muted">Consulte indicadores por período.</p></div></div>
-    <form className="form-grid report-filters" onSubmit={load}><label>Relatório<select value={type} onChange={(event) => setType(event.target.value)}><option value="consultas">Consultas</option><option value="atendimentos">Atendimentos</option><option value="animais">Animais</option><option value="financeiro">Financeiro</option></select></label><label>Início<input type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label><label>Fim<input type="date" value={end} onChange={(event) => setEnd(event.target.value)} /></label><button className="button primary">Gerar relatório</button></form>
-    {error && <p className="error-message">{error}</p>}
-    {report && <pre className="report-output">{JSON.stringify(report, null, 2)}</pre>}
+
+  const isAnimalReport = type === 'animais';
+  return <section className="reports-page">
+    <header className="reports-heading">
+      <div>
+        <p className="eyebrow">INDICADORES DA CLÍNICA</p>
+        <h1>Relatórios gerenciais</h1>
+        <p>Escolha um relatório e período para acompanhar a operação da clínica.</p>
+      </div>
+      <div className="report-period">
+        <span>PERÍODO</span>
+        <strong>{isAnimalReport ? 'Cadastro atual' : `${formatReportInputDate(start)} — ${formatReportInputDate(end)}`}</strong>
+      </div>
+    </header>
+    <form className="report-filters" onSubmit={load}>
+      <label>Relatório
+        <select value={type} onChange={(event) => setType(event.target.value)}>
+          <option value="consultas">Consultas</option>
+          <option value="atendimentos">Atendimentos</option>
+          <option value="animais">Animais cadastrados</option>
+          <option value="financeiro">Financeiro</option>
+        </select>
+      </label>
+      <label>Início
+        <input type="date" value={start} onChange={(event) => { setStart(event.target.value); setReport(null); }} disabled={isAnimalReport} required />
+      </label>
+      <label>Fim
+        <input type="date" value={end} onChange={(event) => { setEnd(event.target.value); setReport(null); }} disabled={isAnimalReport} required />
+      </label>
+      <button className="button primary report-submit" disabled={loading}>{loading ? 'Gerando…' : 'Gerar relatório'}</button>
+      {isAnimalReport && <p className="report-scope-note">Este relatório mostra o cadastro atual de animais; o período não se aplica.</p>}
+    </form>
+    {error && <p className="error-message" role="alert">{error}</p>}
+    {loading && <p className="report-loading" role="status">Carregando os dados do relatório…</p>}
+    {report && !loading && <ReportResults type={type} report={report} start={start} end={end} />}
   </section>;
+}
+
+function ReportResults({ type, report, start, end }) {
+  const items = Array.isArray(report.itens) ? report.itens : [];
+  const count = Number(report.quantidade ?? report.total ?? items.length);
+  const columns = getReportColumns(type);
+  const statusCounts = getReportStatusCounts(type, report, items);
+  const metrics = type === 'financeiro'
+    ? [
+      { label: 'Pagamentos registrados', value: count },
+      { label: 'Total recebido', value: formatReportCurrency(report.recebido) },
+      { label: 'Total pendente', value: formatReportCurrency(report.pendente) },
+    ]
+    : type === 'animais'
+      ? [
+        { label: 'Animais cadastrados', value: count },
+        { label: 'Espécies registradas', value: new Set(items.map((item) => item.especie).filter(Boolean)).size },
+      ]
+      : type === 'consultas'
+        ? [
+          { label: 'Consultas no período', value: count },
+          { label: 'Consultas confirmadas', value: Number(statusCounts.CONFIRMADA || 0) },
+        ]
+        : [
+          { label: 'Atendimentos no período', value: count },
+          { label: 'Atendimentos concluídos', value: items.filter((item) => String(item.status || '').toUpperCase().includes('CONCLU')).length },
+        ];
+
+  return <div className="report-results" aria-live="polite">
+    <div className="report-result-heading">
+      <div>
+        <span className="report-kicker">RESULTADO DO RELATÓRIO</span>
+        <h2>{getReportName(type)}</h2>
+        <p>{type === 'animais' ? 'Visão atual do cadastro de animais.' : `${formatReportInputDate(start)} a ${formatReportInputDate(end)}`}</p>
+      </div>
+      <span className="report-result-count">{count} {count === 1 ? 'registro' : 'registros'}</span>
+    </div>
+
+    <div className={`report-metrics ${metrics.length === 2 ? 'two-metrics' : ''}`}>
+      {metrics.map((metric) => <article className="report-metric" key={metric.label}>
+        <span>{metric.label}</span>
+        <strong>{metric.value}</strong>
+      </article>)}
+    </div>
+
+    {Object.keys(statusCounts).length > 0 && <section className="report-status-panel" aria-label="Distribuição por status">
+      <div className="report-section-heading">
+        <div><h3>Distribuição por status</h3><p>Quantidade de registros em cada situação.</p></div>
+      </div>
+      <div className="report-status-list">
+        {Object.entries(statusCounts).sort((left, right) => Number(right[1]) - Number(left[1])).map(([status, value]) => {
+          const percentage = Math.round((value / Math.max(...Object.values(statusCounts), 1)) * 100);
+          return <div className="report-status-row" key={status}>
+            <div className="report-status-label"><span>{formatReportStatus(status)}</span><strong>{value}</strong></div>
+            <div className="report-status-track"><span className={`report-status-fill ${getReportStatusClass(status)}`} style={{ width: `${percentage}%` }} /></div>
+          </div>;
+        })}
+      </div>
+    </section>}
+
+    <section className="report-table-section">
+      <div className="report-section-heading">
+        <div><h3>Detalhamento</h3><p>Registros incluídos neste relatório.</p></div>
+      </div>
+      {items.length === 0
+        ? <div className="report-empty"><strong>Nenhum registro encontrado</strong><p>{type === 'animais' ? 'Ainda não há animais cadastrados na clínica.' : 'Tente selecionar outro período para consultar os dados da clínica.'}</p></div>
+        : <div className="report-table-wrap">
+          <table className="report-table">
+            <thead><tr>{columns.map((column) => <th key={column.label}>{column.label}</th>)}</tr></thead>
+            <tbody>{items.map((item, index) => <tr key={item.id ?? index}>
+              {columns.map((column) => <td key={column.label}>{column.render(item)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>}
+    </section>
+  </div>;
+}
+
+function getReportColumns(type) {
+  const id = (value) => value ? `#${String(value).slice(0, 8)}` : '—';
+  const status = (value) => <span className={`report-badge ${getReportStatusClass(value)}`}>{formatReportStatus(value)}</span>;
+  if (type === 'animais') return [
+    { label: 'Animal', render: (item) => item.nome || 'Sem nome' },
+    { label: 'Espécie', render: (item) => item.especie || '—' },
+    { label: 'Raça', render: (item) => item.raca || '—' },
+    { label: 'Tutor', render: (item) => item.tutores?.nome || '—' },
+  ];
+  if (type === 'financeiro') return [
+    { label: 'Data', render: (item) => formatReportTimestamp(item.created_at || item.pago_em) },
+    { label: 'Vínculo', render: (item) => item.consulta_id ? `Consulta ${id(item.consulta_id)}` : item.tutores?.nome || (item.tutor_id ? `Tutor ${id(item.tutor_id)}` : item.descricao || 'Pagamento avulso') },
+    { label: 'Método', render: (item) => formatPaymentMethod(item.metodo) },
+    { label: 'Status', render: (item) => status(item.status) },
+    { label: 'Valor', render: (item) => formatReportCurrency(item.valor) },
+  ];
+  if (type === 'atendimentos') return [
+    { label: 'Atendimento', render: (item) => id(item.id) },
+    { label: 'Registrado em', render: (item) => formatReportTimestamp(item.created_at) },
+    { label: 'Consulta', render: (item) => id(item.consulta_id) },
+    { label: 'Animal', render: (item) => id(item.animal_id) },
+    { label: 'Status', render: (item) => status(item.status) },
+  ];
+  return [
+    { label: 'Consulta', render: (item) => id(item.id) },
+    { label: 'Data e horário', render: (item) => formatReportTimestamp(item.data_hora) },
+    { label: 'Tipo', render: (item) => item.tipo || 'Consulta' },
+    { label: 'Status', render: (item) => status(item.status) },
+  ];
+}
+
+function getReportStatusCounts(type, report, items) {
+  if (type === 'animais') return {};
+  if (report.por_status && typeof report.por_status === 'object') return report.por_status;
+  return items.reduce((counts, item) => {
+    if (item.status) counts[item.status] = (counts[item.status] || 0) + 1;
+    return counts;
+  }, {});
+}
+
+function getReportName(type) {
+  return ({ consultas: 'Consultas', atendimentos: 'Atendimentos', animais: 'Animais cadastrados', financeiro: 'Financeiro' })[type] || 'Relatório';
+}
+
+function getReportStatusClass(status) {
+  const normalized = String(status || '').toUpperCase();
+  if (normalized.includes('CANCEL')) return 'status-muted';
+  if (normalized.includes('PEND')) return 'status-pending';
+  if (normalized.includes('PAGO') || normalized.includes('CONCLU') || normalized.includes('CONFIRM')) return 'status-positive';
+  return 'status-neutral';
+}
+
+function formatReportStatus(status) {
+  const labels = {
+    CONFIRMADA: 'Confirmada',
+    CANCELADA: 'Cancelada',
+    PENDENTE: 'Pendente',
+    PAGO: 'Pago',
+    CONCLUIDO: 'Concluído',
+    CONCLUÍDO: 'Concluído',
+    EM_ATENDIMENTO: 'Em atendimento',
+    SEM_STATUS: 'Sem status',
+  };
+  const value = String(status || 'SEM_STATUS').toUpperCase();
+  return labels[value] || value.toLowerCase().replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function formatPaymentMethod(method) {
+  const labels = {
+    DINHEIRO: 'Dinheiro',
+    PIX: 'Pix',
+    CARTAO_CREDITO: 'Cartão de crédito',
+    CARTAO_DEBITO: 'Cartão de débito',
+    TRANSFERENCIA: 'Transferência',
+  };
+  return labels[method] || method || '—';
+}
+
+function formatReportCurrency(value) {
+  const amount = Number(value);
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number.isFinite(amount) ? amount : 0);
+}
+
+function formatReportInputDate(value) {
+  if (!value) return '—';
+  const [year, month, day] = value.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+function formatReportTimestamp(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
 }
 
 function Prontuario({ animal, appointment, user, onBack, onNotify }) {
@@ -730,7 +958,7 @@ function Prontuario({ animal, appointment, user, onBack, onNotify }) {
     <div className="record-title-row"><div><h1>Prontuário de {patient.nome}</h1></div><span className="role-pill">Acesso clínico restrito</span></div>
     {error && <p className="error-message" role="alert">{error}</p>}
     <section className="patient-card">
-      <div className="patient-avatar">♧</div>
+      <div className="patient-avatar" aria-hidden="true">{patient.nome?.slice(0, 2).toUpperCase()}</div>
       <div className="patient-name"><h2>{patient.nome}</h2><p>{patient.especie || 'Espécie não informada'} · {patient.raca || 'Raça não informada'} · {patient.idade ? `${patient.idade} anos` : 'idade não informada'}</p><small>Cadastro #{patient.id} · {patient.peso ? `${patient.peso} kg` : 'peso não informado'}</small></div>
       <div className="patient-divider" />
       <div className="patient-meta"><small>TUTOR VINCULADO</small><strong>{patient.tutores?.nome || 'Tutor não informado'}</strong><span>{patient.tutores?.telefone || ''}</span></div>

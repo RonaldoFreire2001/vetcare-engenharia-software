@@ -103,6 +103,20 @@ CREATE INDEX IF NOT EXISTS idx_notificacoes_pendentes
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
+CREATE OR REPLACE FUNCTION public.consulta_intervalo_30_minutos(inicio TIMESTAMPTZ)
+RETURNS TSTZRANGE
+LANGUAGE SQL
+IMMUTABLE
+STRICT
+PARALLEL SAFE
+AS $$
+  SELECT tstzrange(
+    inicio,
+    to_timestamp(EXTRACT(EPOCH FROM inicio)::double precision + 1800),
+    '[)'
+  )
+$$;
+
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -112,7 +126,7 @@ BEGIN
       ADD CONSTRAINT consultas_veterinario_sem_sobreposicao
       EXCLUDE USING gist (
         veterinario_id WITH =,
-        tstzrange(data_hora, data_hora + INTERVAL '30 minutes', '[)') WITH &&
+        public.consulta_intervalo_30_minutos(data_hora) WITH &&
       )
       WHERE (status <> 'CANCELADA');
   END IF;
