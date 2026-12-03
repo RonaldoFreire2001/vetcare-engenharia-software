@@ -55,7 +55,8 @@ separadas não fornece atomicidade entre elas.
 **Contexto:** A agenda é consultada frequentemente e duas requisições simultâneas não
 podem reservar intervalos sobrepostos para o mesmo veterinário.  
 **Decisão:** Cache em memória com TTL de 15 segundos, invalidação após mutações e
-constraint PostgreSQL de exclusão para intervalos de 30 minutos.  
+constraint PostgreSQL de exclusão para intervalos de 30 minutos, usando uma função
+imutável que calcula o limite final por época UTC.
 **Consequências:** O cache não é compartilhado entre instâncias; em execução multi-instância
 deve ser substituído por cache distribuído ou removido. A constraint exige `btree_gist`.
 

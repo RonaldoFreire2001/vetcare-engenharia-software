@@ -3,12 +3,17 @@ import React, { useEffect, useState } from 'react';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const assets = {
   cross: '/assets/cross.svg',
-  careLine: '/assets/care-line.svg',
   mail: '/assets/mail.svg',
   eyeOff: '/assets/eye-off.svg',
   shield: '/assets/shield.svg',
   vet: '/assets/vet.png',
 };
+const animalSpecies = ['Cão', 'Gato', 'Ave', 'Coelho', 'Roedor', 'Peixe', 'Réptil', 'Equino', 'Outro'];
+const appointmentTimeSlots = [
+  '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+  '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
+];
+const appointmentSlotError = 'Horário fora do expediente. Agende das 08:00 às 12:00 ou das 14:00 às 18:00, em intervalos de 30 minutos.';
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('vetcare_token');
@@ -40,18 +45,17 @@ function Brand() {
 function WelcomePanel() {
   return (
     <aside className="welcome-panel">
-      <Brand />
+      <div className="welcome-brand"><Brand /></div>
       <div className="welcome-copy">
-        <p className="eyebrow">GESTÃO VETERINÁRIA, COM CUIDADO</p>
-        <h1>Cada consulta faz parte de uma história.</h1>
-        <p className="lead">Da agenda ao prontuário, uma visão contínua do cuidado — para quem cuida todos os dias.</p>
+        <p className="eyebrow">CUIDADO ANIMAL, EM CADA DETALHE</p>
+        <h1>Mais tempo para cuidar. Mais clareza para toda a equipe.</h1>
+        <p className="lead">Agenda, pacientes e histórico clínico reunidos em um só lugar.</p>
       </div>
-      <img className="vet-photo" src={assets.vet} alt="Veterinária examinando um cachorro durante uma consulta" />
-      <div className="care-path" aria-label="Etapas do cuidado">
-        <div className="care-line"><img src={assets.careLine} alt="" /></div>
-        <div className="care-labels"><span>Consulta</span><span>Registro</span><span>Acompanhamento</span></div>
-      </div>
-      <p className="panel-note">VetCare · Cuidado presente em cada etapa.</p>
+      <figure className="welcome-visual">
+        <img className="vet-photo" src={assets.vet} alt="Veterinária examinando um cachorro durante uma consulta" />
+        <figcaption className="welcome-caption"><span aria-hidden="true" />Uma rotina mais leve para quem cuida.</figcaption>
+      </figure>
+      <p className="panel-note">VetCare <span aria-hidden="true">·</span> Gestão clínica com cuidado.</p>
     </aside>
   );
 }
@@ -88,21 +92,21 @@ function Login({ onLogin }) {
         <div className="auth-content">
           <header className="auth-intro">
             <p className="eyebrow">ACESSO DA EQUIPE</p>
-            <h2>Bem-vindo de volta.</h2>
+            <h2>Entre na sua clínica.</h2>
             <p>Entre com sua conta da clínica para continuar.</p>
           </header>
           <form onSubmit={handleSubmit} className="login-form" noValidate>
             <label className="field">
               <span>E-mail</span>
               <span className="input-wrap">
-                <input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} autoComplete="email" required />
+                <input type="email" name="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} autoComplete="email" placeholder="voce@clinica.com.br" required />
                 <img src={assets.mail} alt="" />
               </span>
             </label>
             <label className="field">
               <span>Senha</span>
               <span className="input-wrap">
-                <input type={showPassword ? 'text' : 'password'} value={form.senha} onChange={(event) => setForm({ ...form, senha: event.target.value })} autoComplete="current-password" required />
+                <input type={showPassword ? 'text' : 'password'} name="senha" value={form.senha} onChange={(event) => setForm({ ...form, senha: event.target.value })} autoComplete="current-password" placeholder="Digite sua senha" required />
                 <button className={`visibility-button ${showPassword ? 'is-visible' : ''}`} type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
                   <img src={assets.eyeOff} alt="" />
                 </button>
@@ -111,14 +115,8 @@ function Login({ onLogin }) {
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="primary-button" disabled={loading}>{loading ? 'Entrando…' : 'Entrar'}</button>
           </form>
-          <div className="divider" />
-          <section className="access-info">
-            <div className="access-heading"><img src={assets.shield} alt="" /><h2>Seu perfil acompanha sua conta</h2></div>
-            <p>Administrador, Recepcionista ou Veterinário: o perfil é definido pela clínica após a autenticação.</p>
-            <p className="restriction">A recepção acessa a agenda, mas não os diagnósticos ou registros clínicos.</p>
-            <p className="small">As permissões são verificadas de forma centralizada conforme o perfil vinculado à conta.</p>
-          </section>
-          <footer className="support"><p>Precisa de acesso? Fale com o administrador da clínica.</p><p>Demonstração · dados fictícios</p></footer>
+          <p className="login-access-note"><img src={assets.shield} alt="" />Acesso seguro conforme o perfil da sua equipe.</p>
+          <footer className="support"><p>Precisa de acesso? Fale com o administrador da clínica.</p></footer>
         </div>
       </section>
     </main>
@@ -311,7 +309,15 @@ function Animals({ onNotify }) {
   return <section className="panel">
     <div className="panel-heading"><div><h2>Animais</h2><p className="muted">Acompanhe os pacientes cadastrados.</p></div><button className="button primary" onClick={() => { setEditingId(null); setForm({ nome: '', especie: '', raca: '', idade: '', peso: '', tutor_id: '' }); setShowForm(!showForm); }}>+ Novo animal</button></div>
     {showForm && <form className="entity-form" onSubmit={submit}><h3>{editingId ? 'Editar animal' : 'Cadastrar animal'}</h3><div className="form-grid">
-      {['nome', 'especie', 'raca', 'idade', 'peso'].map((field) => <label key={field}>{fieldLabel(field)}<input type={['idade', 'peso'].includes(field) ? 'number' : 'text'} min="0" step={field === 'peso' ? '0.1' : '1'} value={form[field]} onChange={(event) => setForm({ ...form, [field]: event.target.value })} required={['nome', 'especie'].includes(field)} /></label>)}
+      {['nome', 'especie', 'raca', 'idade', 'peso'].map((field) => <label key={field}>{fieldLabel(field)}
+        {field === 'especie'
+          ? <select value={form.especie} onChange={(event) => setForm({ ...form, especie: event.target.value })} required>
+            <option value="">Selecione a espécie</option>
+            {form.especie && !animalSpecies.includes(form.especie) && <option value={form.especie}>{form.especie}</option>}
+            {animalSpecies.map((species) => <option key={species} value={species}>{species}</option>)}
+          </select>
+          : <input type={['idade', 'peso'].includes(field) ? 'number' : 'text'} min="0" step={field === 'peso' ? '0.1' : '1'} value={form[field]} onChange={(event) => setForm({ ...form, [field]: event.target.value })} required={field === 'nome'} />}
+      </label>)}
       <label>Tutor<select value={form.tutor_id} onChange={(event) => setForm({ ...form, tutor_id: event.target.value })} required><option value="">Selecione</option>{tutors.map((tutor) => <option key={tutor.id} value={tutor.id}>{tutor.nome}</option>)}</select></label>
     </div><FormActions onCancel={() => { setShowForm(false); setEditingId(null); }} /></form>}
     {error && <p className="error-message">{error}</p>}
@@ -344,6 +350,11 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
 
   async function submit(event) {
     event.preventDefault();
+    const appointmentTime = form.data_hora.split('T')[1]?.slice(0, 5);
+    if (!appointmentTimeSlots.includes(appointmentTime)) {
+      setError(appointmentSlotError);
+      return;
+    }
     try {
       const appointmentDate = form.data_hora.split('T')[0];
       await request(editingAppointmentId ? `/api/consultas/${editingAppointmentId}` : '/api/consultas', {
@@ -407,7 +418,8 @@ function Schedule({ user, onNotify, refreshKey, canOpenRecord, onOpenRecord }) {
           <label>Tutor vinculado *<input value={animals.find((animal) => String(animal.id) === String(form.animal_id))?.tutores?.nome || ''} placeholder="Selecione o animal" readOnly /></label>
           <small className="form-hint">◉ Animal e tutor conferidos no cadastro</small>
           <label>Veterinário *<select value={form.veterinario_id} onChange={(event) => setForm({ ...form, veterinario_id: event.target.value })} required><option value="">Selecione</option>{vets.map((vet) => <option key={vet.id} value={vet.id}>{vet.nome}</option>)}</select></label>
-          <div className="booking-two-columns"><label>Data *<input type="date" value={form.data_hora.split('T')[0] || date} onChange={(event) => setForm({ ...form, data_hora: `${event.target.value}T${form.data_hora.split('T')[1] || '10:00'}` })} required /></label><label>Hora *<input type="time" value={form.data_hora.split('T')[1] || ''} onChange={(event) => setForm({ ...form, data_hora: `${form.data_hora.split('T')[0] || date}T${event.target.value}` })} required /></label></div>
+          <div className="booking-two-columns"><label>Data *<input type="date" value={form.data_hora.split('T')[0] || date} onChange={(event) => setForm({ ...form, data_hora: `${event.target.value}T${form.data_hora.split('T')[1]?.slice(0, 5) || ''}` })} required /></label><label>Hora *<select value={form.data_hora.split('T')[1]?.slice(0, 5) || ''} onChange={(event) => setForm({ ...form, data_hora: `${form.data_hora.split('T')[0] || date}T${event.target.value}` })} required><option value="">Selecione</option>{form.data_hora.split('T')[1] && !appointmentTimeSlots.includes(form.data_hora.split('T')[1].slice(0, 5)) && <option value={form.data_hora.split('T')[1].slice(0, 5)} disabled>{form.data_hora.split('T')[1].slice(0, 5)} · horário não permitido</option>}{appointmentTimeSlots.map((time) => <option value={time} key={time}>{time}</option>)}</select></label></div>
+          <small className="form-hint">Atendimentos de 30 min: 08:00–12:00 e 14:00–18:00.</small>
           <label>Tipo e duração<select value={form.tipo} onChange={(event) => setForm({ ...form, tipo: event.target.value })}><option>Retorno · 30 minutos</option><option>Consulta · 30 minutos</option><option>Vacinação · 30 minutos</option></select></label>
           <div className="booking-summary">◷ &nbsp; {form.data_hora ? `${formatShortDate(form.data_hora)} · horário selecionado` : 'Selecione data e horário'}<small>O conflito de horário será verificado ao confirmar.</small></div>
           <label className="check-label"><input type="checkbox" defaultChecked /> Enviar lembrete de consulta ao tutor</label>
@@ -779,9 +791,17 @@ function formatLongDate(value) { return new Date(`${value}T12:00:00`).toLocaleDa
 function formatShortDate(value) { return new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
 function currency(value) { return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
 function findAvailableSlot(appointments) {
-  const slots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'];
-  const occupied = new Set(appointments.filter((appointment) => appointment.status !== 'CANCELADA').map((appointment) => formatTime(appointment.data_hora)));
-  return slots.find((slot) => !occupied.has(slot)) || '';
+  const occupied = appointments
+    .filter((appointment) => appointment.status !== 'CANCELADA')
+    .map((appointment) => {
+      const date = new Date(appointment.data_hora);
+      return date.getHours() * 60 + date.getMinutes();
+    });
+  return appointmentTimeSlots.find((slot) => {
+    const [hours, minutes] = slot.split(':').map(Number);
+    const slotStart = hours * 60 + minutes;
+    return !occupied.some((appointmentStart) => slotStart < appointmentStart + 30 && appointmentStart < slotStart + 30);
+  }) || '';
 }
 function getScheduleRows(appointments, availableSlot = '') {
   const rows = appointments.map((item) => ({ type: 'appointment', time: formatTime(item.data_hora), sortValue: item.data_hora, item }));

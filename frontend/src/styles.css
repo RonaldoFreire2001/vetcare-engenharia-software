@@ -108,168 +108,291 @@ td strong { color: #40566d; }
   .appointment-main { min-width: 60%; }
 }
 
-/* Login identity follows the VetCare reference: editorial serif, marfim and petrol green. */
+/* Login keeps VetCare's clinical greens while making authentication the focal point. */
 .reference-login {
-  background: #f8f4ef;
-  grid-template-columns: minmax(0, 48.6%) minmax(0, 51.4%);
+  background: #f2f5ef;
+  display: grid;
+  grid-template-areas: "welcome auth";
+  grid-template-columns: minmax(0, 1.02fr) minmax(440px, .98fr);
+  justify-content: stretch;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  padding: 0;
 }
 .welcome-panel {
-  background: #fffefb;
+  animation: login-panel-arrive 720ms cubic-bezier(.2, .75, .25, 1) both;
+  background: #e7eee5;
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 2.5vh, 27px);
-  min-height: 100dvh;
+  grid-area: welcome;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
   overflow: hidden;
-  padding: clamp(30px, 5.2vh, 56px);
+  padding: clamp(32px, 5.5vw, 82px);
+  position: relative;
 }
+.welcome-panel::before {
+  background: radial-gradient(ellipse at 16% 88%, #d2e0ce 0, transparent 47%);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.welcome-brand,
+.welcome-copy,
+.welcome-visual,
+.panel-note { position: relative; }
+.welcome-brand { animation: login-copy-arrive 620ms 80ms both; }
 .reference-brand {
-  color: #164c53;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 25px;
-  font-weight: 600;
+  color: #164c43;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -.04em;
 }
 .reference-brand .brand-mark {
-  background: #164c53;
-  border-radius: 8px;
-  height: 34px;
-  width: 34px;
+  animation: login-mark-arrive 680ms 100ms cubic-bezier(.2, .75, .25, 1) both;
+  background: #287452;
+  border-radius: 10px;
+  height: 40px;
+  width: 40px;
 }
-.reference-brand .brand-mark img {
-  height: 21px;
-  width: 21px;
-}
+.reference-brand .brand-mark img { height: 23px; width: 23px; }
 .welcome-copy {
+  animation: login-copy-arrive 660ms 160ms both;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-top: clamp(12px, 3.3vh, 36px);
+  gap: 15px;
+  margin: clamp(28px, 5vh, 52px) 0 24px;
+  max-width: 620px;
 }
-.welcome-copy .eyebrow, .auth-intro .eyebrow {
-  color: #8a9e9b;
+.welcome-copy .eyebrow,
+.auth-intro .eyebrow {
+  color: #47765b;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
+  font-weight: 750;
+  letter-spacing: .13em;
+  margin: 0;
 }
-.welcome-copy h1, .auth-intro h2 {
-  color: #1c3236;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 500;
-  line-height: 1.25;
+.welcome-copy h1,
+.auth-intro h2 {
+  color: #173f38;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1.1;
 }
 .welcome-copy h1 {
-  font-size: clamp(34px, 3vw, 43px);
+  font-size: clamp(34px, 3.2vw, 48px);
   margin: 0;
   max-width: 590px;
 }
 .welcome-copy .lead {
-  color: #20383c;
+  color: #506a5c;
   font-size: 17px;
-  line-height: 1.5;
-  max-width: 590px;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 530px;
+}
+.welcome-visual {
+  animation: login-photo-arrive 850ms 220ms cubic-bezier(.2, .75, .25, 1) both;
+  border-radius: 18px;
+  height: clamp(220px, 34vh, 370px);
+  margin: 0;
+  max-width: 700px;
+  overflow: hidden;
+  width: 100%;
 }
 .vet-photo {
-  border-radius: 12px;
-  flex: 1 1 320px;
-  min-height: 250px;
+  display: block;
+  height: 100%;
   object-fit: cover;
   object-position: center;
   width: 100%;
 }
-.care-path {
+.welcome-caption {
+  align-items: center;
+  background: #173f38e8;
+  bottom: 14px;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  color: white;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 9px;
+  left: 14px;
+  padding: 10px 13px;
+  position: absolute;
 }
-.care-line { height: 52px; }
-.care-line img { height: 53.5px; width: 100%; }
-.care-labels { color: #8a9e9b; display: flex; font-size: 12px; justify-content: space-between; }
-.panel-note { color: #8a9e9b; font-size: 12px; line-height: 1.5; margin: 0; }
+.welcome-caption span {
+  background: #dceda7;
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+.panel-note {
+  color: #61796a;
+  font-size: 13px;
+  margin: 18px 0 0;
+}
+.panel-note span { color: #8ea891; padding: 0 4px; }
 .reference-login .auth-panel {
-  background: #f8f4ef;
-  min-height: 100dvh;
-  padding: clamp(80px, 16.7vh, 180px) clamp(44px, 8vw, 116px) 48px;
+  align-items: center;
+  background: #f7f8f4;
+  display: flex;
+  grid-area: auth;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(32px, 5vh, 64px) clamp(36px, 6vw, 92px);
 }
-.auth-content { max-width: 508px; width: 100%; }
+.auth-content { animation: login-panel-arrive 720ms 100ms cubic-bezier(.2, .75, .25, 1) both; max-width: 440px; width: 100%; }
 .auth-intro {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 28px;
+  gap: 11px;
+  margin-bottom: 30px;
 }
-.auth-intro h2 {
-  font-size: 36px;
+.auth-intro h2 { font-size: clamp(32px, 3vw, 40px); margin: 0; }
+.auth-intro > p:last-child {
+  color: #60756a;
+  font-size: 16px;
+  line-height: 1.5;
   margin: 0;
 }
-.auth-intro > p:last-child, .support, .access-info > p, .recovery-message p {
-  color: #8a9e9b;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.login-form { display: flex; flex-direction: column; gap: 20px; }
-.field { display: flex; flex-direction: column; gap: 7px; }
-.field > span:first-child { color: #20383c; font-size: 12px; font-weight: 600; }
+.login-form { display: flex; flex-direction: column; gap: 19px; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field > span:first-child { color: #294d3d; font-size: 15px; font-weight: 700; }
 .input-wrap {
   align-items: center;
-  background: #fffefb;
-  border: 1px solid #ede8e0;
-  border-radius: 8px;
+  background: white;
+  border: 1px solid #cfdbd0;
+  border-radius: 10px;
   display: flex;
-  gap: 8px;
-  min-height: 44px;
-  padding: 11px 12px;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  gap: 11px;
+  min-height: 56px;
+  padding: 13px 15px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
-.input-wrap:focus-within { border-color: #6e9696; box-shadow: 0 0 0 3px #164c5317; }
-.input-wrap input { background: transparent; border: 0; color: #20383c; font-size: 14px; outline: 0; padding: 0; width: 100%; }
-.input-wrap > img, .visibility-button, .visibility-button img { flex: 0 0 16px; height: 16px; width: 16px; }
-.visibility-button { background: transparent; border: 0; padding: 0; }
-.visibility-button.is-visible { opacity: .45; }
+.input-wrap:focus-within { border-color: #43815a; box-shadow: 0 0 0 4px #43815a20; }
+.input-wrap input {
+  background: transparent;
+  border: 0;
+  color: #173f38;
+  font-size: 16px;
+  min-height: 24px;
+  outline: 0;
+  padding: 0;
+  width: 100%;
+}
+.input-wrap input::placeholder { color: #8a9b8e; opacity: 1; }
+.input-wrap > img,
+.visibility-button,
+.visibility-button img { flex: 0 0 19px; height: 19px; width: 19px; }
+.visibility-button { background: transparent; border: 0; border-radius: 5px; padding: 0; }
+.visibility-button:focus-visible { outline: 2px solid #43815a; outline-offset: 3px; }
+.visibility-button.is-visible { opacity: .55; }
 .primary-button {
   align-items: center;
-  background: #164c53;
+  background: #205e43;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   color: white;
   display: flex;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 750;
   justify-content: center;
-  min-height: 48px;
-  padding: 14px 20px;
-  transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  min-height: 54px;
+  padding: 15px 20px;
+  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
-.primary-button:hover { background: #103e44; box-shadow: 0 8px 20px #164c5326; transform: translateY(-1px); }
+.primary-button:hover { background: #174b35; box-shadow: 0 9px 22px #173f3826; transform: translateY(-1px); }
+.primary-button:focus-visible { outline: 3px solid #9abf7a; outline-offset: 3px; }
 .primary-button:disabled { cursor: wait; opacity: .72; transform: none; }
-.form-error { color: #a23d32; font-size: 12px; margin: -8px 0 0; }
-.reference-login .divider { background: #ede8e0; height: 1px; margin: 28px 0; }
-.access-info { display: flex; flex-direction: column; gap: 14px; }
-.access-heading { align-items: center; display: flex; gap: 10px; }
-.access-heading img { height: 18px; width: 18px; }
-.access-heading h2 { font-size: 14px; font-weight: 600; margin: 0; }
-.access-info > p { margin: 0; }
-.access-info .restriction { background: #f8f4ef; border-radius: 8px; color: #20383c; font-size: 13px; padding: 14px; }
-.access-info .small { font-size: 12px; }
-.support { display: flex; flex-direction: column; gap: 8px; padding-top: 30px; }
+.form-error { background: #fff0ed; border-radius: 8px; color: #a23d32; font-size: 14px; margin: -4px 0 0; padding: 11px 13px; }
+.login-access-note {
+  align-items: center;
+  color: #60756a;
+  display: flex;
+  font-size: 14px;
+  gap: 9px;
+  line-height: 1.45;
+  margin: 21px 0 0;
+}
+.login-access-note img { flex: 0 0 18px; height: 18px; width: 18px; }
+.support { color: #718276; font-size: 14px; line-height: 1.5; padding-top: 29px; }
 .support p { margin: 0; }
-.support p:last-child { font-size: 12px; }
-@media (max-width: 960px) {
-  .reference-login { grid-template-columns: 1fr; }
-  .welcome-panel { min-height: auto; }
-  .reference-login .auth-panel { min-height: auto; padding: 72px clamp(28px, 8vw, 80px); }
+.field,
+.login-form > .primary-button { animation: login-field-arrive 560ms cubic-bezier(.2, .75, .25, 1) both; }
+.login-form .field:nth-of-type(1) { animation-delay: 220ms; }
+.login-form .field:nth-of-type(2) { animation-delay: 310ms; }
+.login-form > .primary-button { animation-delay: 400ms; }
+.login-access-note { animation: login-field-arrive 560ms 470ms cubic-bezier(.2, .75, .25, 1) both; }
+.support { animation: login-field-arrive 560ms 520ms cubic-bezier(.2, .75, .25, 1) both; }
+
+@keyframes login-panel-arrive {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-copy-arrive {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-photo-arrive {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes login-field-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-mark-arrive {
+  from { opacity: 0; transform: rotate(-12deg) scale(.78); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+@media (max-width: 900px) {
+  .reference-login { grid-template-areas: "auth" "welcome"; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .welcome-panel { min-height: auto; padding: 34px clamp(24px, 7vw, 70px) 38px; }
+  .welcome-copy { margin: 28px 0 20px; }
+  .welcome-copy h1 { font-size: clamp(32px, 5vw, 42px); }
+  .welcome-visual { height: clamp(200px, 34vw, 300px); }
+  .reference-login .auth-panel { min-height: auto; padding: 62px 28px 54px; }
 }
 @media (max-width: 600px) {
-  .welcome-panel { padding: 28px 22px 32px; }
-  .welcome-copy { padding-top: 16px; }
-  .welcome-copy h1 { font-size: 34px; }
+  .reference-login { min-height: 100vh; min-height: 100svh; }
+  .reference-login .auth-panel { padding: 38px 22px 36px; }
+  .auth-content { max-width: 460px; }
+  .auth-intro { gap: 9px; margin-bottom: 22px; }
+  .auth-intro h2 { font-size: 34px; }
+  .auth-intro > p:last-child { font-size: 15px; }
+  .login-form { gap: 16px; }
+  .welcome-panel { gap: 0; padding: 26px 22px 30px; }
+  .welcome-copy { gap: 11px; margin: 22px 0 16px; }
+  .welcome-copy h1 { font-size: 30px; }
   .welcome-copy .lead { font-size: 15px; }
-  .vet-photo { aspect-ratio: 1.25 / 1; min-height: 230px; }
-  .care-line { height: 38px; }
-  .care-line img { height: 39px; }
-  .reference-login .auth-panel { padding: 56px 22px; }
-  .auth-intro h2 { font-size: 32px; }
+  .welcome-visual { border-radius: 13px; height: 185px; }
+  .welcome-caption { bottom: 9px; font-size: 12px; left: 9px; padding: 8px 10px; }
+  .panel-note { font-size: 12px; margin-top: 13px; }
+  .support { padding-top: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .primary-button, .input-wrap { transition: none; }
+  .welcome-panel,
+  .welcome-brand,
+  .welcome-copy,
+  .welcome-visual,
+  .panel-note,
+  .auth-content,
+  .field,
+  .login-form > .primary-button,
+  .login-access-note,
+  .support,
+  .reference-brand .brand-mark { animation: none !important; }
+  .primary-button,
+  .input-wrap { transition: none; }
 }
 
 .clinic-shell {

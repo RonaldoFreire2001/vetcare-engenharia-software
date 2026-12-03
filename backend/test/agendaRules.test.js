@@ -1,6 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isDate, isDateTime, conflictRange, intervalsOverlap, startOfWeek, nextDate } = require('../src/shared/agendaRules');
+const {
+  isDate,
+  isDateTime,
+  isAppointmentSlot,
+  conflictRange,
+  intervalsOverlap,
+  startOfWeek,
+  nextDate,
+} = require('../src/shared/agendaRules');
 
 test('validates calendar dates, including impossible dates', () => {
   assert.equal(isDate('2026-12-01'), true);
@@ -14,6 +22,19 @@ test('creates an overlap search range around a thirty-minute appointment', () =>
     end: '2026-12-01T10:30:00.000Z',
   });
   assert.equal(isDateTime('invalid-date'), false);
+});
+
+test('allows only half-hour appointment slots during clinic shifts', () => {
+  assert.equal(isAppointmentSlot('2026-12-01T08:00'), true);
+  assert.equal(isAppointmentSlot('2026-12-01T11:30'), true);
+  assert.equal(isAppointmentSlot('2026-12-01T14:00'), true);
+  assert.equal(isAppointmentSlot('2026-12-01T17:30'), true);
+  assert.equal(isAppointmentSlot('2026-12-01T00:00'), false);
+  assert.equal(isAppointmentSlot('2026-12-01T12:00'), false);
+  assert.equal(isAppointmentSlot('2026-12-01T13:30'), false);
+  assert.equal(isAppointmentSlot('2026-12-01T18:00'), false);
+  assert.equal(isAppointmentSlot('2026-12-01T14:15'), false);
+  assert.equal(isAppointmentSlot('2026-02-30T14:00'), false);
 });
 
 test('treats adjacent half-hour appointments as non-overlapping', () => {

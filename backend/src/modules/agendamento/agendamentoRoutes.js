@@ -2,7 +2,15 @@ const express = require('express');
 const supabase = require('../../shared/supabase');
 const { verificarToken } = require('../../config/authMiddleware');
 const { getAgenda, setAgenda, invalidateAgenda } = require('../../shared/agendaCache');
-const { isDate, isDateTime, conflictRange, nextDate, startOfWeek } = require('../../shared/agendaRules');
+const {
+  APPOINTMENT_SLOT_ERROR,
+  isDate,
+  isDateTime,
+  isAppointmentSlot,
+  conflictRange,
+  nextDate,
+  startOfWeek,
+} = require('../../shared/agendaRules');
 const router = express.Router();
 
 router.get('/agenda', verificarToken(), async (req, res) => {
@@ -44,6 +52,7 @@ router.post('/consultas', verificarToken(['ADMIN', 'RECEP', 'VET']), async (req,
   if (!animal_id || !veterinario_id || !tipo?.trim() || !isDateTime(data_hora)) {
     return res.status(400).json({ erro: 'Animal, veterinário, tipo e data/hora válidos são obrigatórios.' });
   }
+  if (!isAppointmentSlot(data_hora)) return res.status(400).json({ erro: APPOINTMENT_SLOT_ERROR });
   const { data: vet, error: vetError } = await supabase.from('usuarios')
     .select('id').eq('id', veterinario_id).eq('perfil', 'VET').single();
   if (vetError || !vet) return res.status(400).json({ erro: 'Veterinário não encontrado.' });
@@ -88,6 +97,9 @@ router.patch('/consultas/:id', verificarToken(['ADMIN', 'RECEP', 'VET']), async 
 
   const nextVeterinarian = veterinario_id || current.veterinario_id;
   const nextDateTime = data_hora || current.data_hora;
+  if ((data_hora || veterinario_id) && !isAppointmentSlot(nextDateTime)) {
+    return res.status(400).json({ erro: APPOINTMENT_SLOT_ERROR });
+  }
   if (veterinario_id) {
     const { data: vet, error: vetError } = await supabase.from('usuarios')
       .select('id').eq('id', veterinario_id).eq('perfil', 'VET').single();
